@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "surface-mapper"
+version = "0.1.0"
+description = "Passive OSINT and attack-surface mapper for authorized reconnaissance."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Noah Aguilar" }]
+keywords = ["osint", "recon", "attack-surface", "security", "red-team", "reconnaissance"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security",
+]
+dependencies = [
+    "click>=8.1",
+    "rich>=13.7",
+    "requests>=2.31",
+    "pyyaml>=6.0",
+    "publicsuffixlist>=1.1.2.20261207",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4"]
+
+[project.urls]
+Homepage = "https://github.com/noahv10fox-byte/surface-mapper"
+Repository = "https://github.com/noahv10fox-byte/surface-mapper"
+Issues = "https://github.com/noahv10fox-byte/surface-mapper/issues"
+
+[project.scripts]
+surface-map = "surface_mapper.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["surface_mapper*"]
+
+[tool.setuptools.package-data]
+surface_mapper = ["py.typed", "data/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+exclude = [".github", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

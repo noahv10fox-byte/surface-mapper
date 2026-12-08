@@ -1,0 +1,6 @@
+domains:
+  - example.com
+  - example.org
+ips:
+  - 203.0.113.10
+note: "Authorized assessment - replace with your own targets"
