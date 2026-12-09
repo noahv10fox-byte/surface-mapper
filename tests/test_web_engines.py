@@ -100,6 +100,11 @@ def test_panel_simplifications_are_wired():
     assert "saved.size ? '' : 'none'" in html
     # pinned engines are not duplicated in their original group
     assert "!saved.has(e.name)" in html
+    assert "rel=\"noopener noreferrer\"" in html
+    assert "<details class=\"tor-details\">" in html
+    assert "renderPanel($('targetInput').value.trim())" in html
+    # dork groups are filtered by the same box
+    assert "${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html or "`${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html
 
 
 def test_dork_groups_use_encoded_placeholder():

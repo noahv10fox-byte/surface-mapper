@@ -287,7 +287,11 @@ kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); fon
   background: rgba(6,10,18,.5); color: var(--muted); font-size: 11px; cursor: pointer; }
 .copy:hover { border-color: var(--accent2); color: var(--text); }
 .copy.ok { color: var(--accent2); border-color: var(--accent2); }
-.tor-notes { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.tor-notes { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.tor-details > summary { cursor: pointer; font-size: 13px; color: var(--text); list-style: none; }
+.tor-details > summary::-webkit-details-marker { display: none; }
+.tor-details > summary::before { content: '▸ '; color: var(--muted); }
+.tor-details[open] > summary::before { content: '▾ '; }
 .dork-group { margin-top: 14px; }
 .dork-group:first-child { margin-top: 0; }
 .dork-group .lbl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
@@ -502,7 +506,8 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
         <div id="dorkRow"></div>
       </div>
       <div class="card">
-        <h3>Tor network — what you must know</h3>
+        <details class="tor-details">
+        <summary>Tor network — what you must know</summary>
         <ul class="muted tor-notes">
           <li>Every address here comes from the page of the engine itself, or from the Tor Project. Each Tor card links that page as “official page”.</li>
           <li>We removed Haystak, Deep Search, Onion Search and OnionSeek: no page of the engine confirms their address.</li>
@@ -512,6 +517,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
           <li>An engine can move its address or stop. A copied address can be a fake. Check it before you trust it.</li>
           <li>Tor engines show unfiltered results. Bad and illegal pages are normal there. Stay inside the law.</li>
         </ul>
+        </details>
       </div>
     </div>
 
@@ -1055,13 +1061,13 @@ function clearPins() {
 }
 
 function engineCard(e, q, pinned, tor) {
-  const title = `<span class="nm">${e.name}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
-  const body = `<span class="mark">${e.mark}</span><span class="txt">${title}<br><span class="sub">${e.sub}</span></span>`;
+  const title = `<span class="nm">${esc(e.name)}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
+  const body = `<span class="mark">${esc(e.mark)}</span><span class="txt">${title}<br><span class="sub">${esc(e.sub)}</span></span>`;
   const open = e.url
-    ? `<a class="engine-link" href="${e.url.replace('{q}', q)}" target="_blank" rel="noopener">${body}</a>`
+    ? `<a class="engine-link" href="${e.url.replace('{q}', q)}" target="_blank" rel="noopener noreferrer">${body}</a>`
     : `<span class="engine-link">${body}</span>`;
   const meta = [];
-  if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener" title="Page where the engine publishes this address">official page</a>`);
+  if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener noreferrer" title="Page where the engine publishes this address">official page</a>`);
   if (tor) meta.push(`<span class="checked" title="Date this address was last checked">checked ${TOR_CHECKED}</span>`);
   if (e.onion) meta.push(`<button class="copy" data-copy="${e.onion}" title="Copy the full .onion address">Copy .onion</button>`);
   const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
@@ -1102,10 +1108,18 @@ function renderEngines(target) {
 
 function renderDorks(target) {
   const t = target || '';
-  $('dorkRow').innerHTML = DORK_GROUPS.map(g =>
-    `<div class="dork-group"><div class="lbl">${g.label}</div><div class="dork-row">`
-    + g.items.map(d => `<a class="dork" href="${g.base}${encodeURIComponent(d[1].replace('{t}', t))}" target="_blank" rel="noopener">${d[0]}</a>`).join('')
-    + `</div></div>`).join('');
+  const box = $('engineFilter');
+  const f = (box ? box.value : '').trim().toLowerCase();
+  const groups = DORK_GROUPS.map(g => {
+    const items = g.items.filter(d => !f || `${d[0]} ${d[1]}`.toLowerCase().includes(f));
+    return { g, items };
+  }).filter(x => x.items.length);
+  $('dorkRow').innerHTML = groups.length
+    ? groups.map(x =>
+      `<div class="dork-group"><div class="lbl">${esc(x.g.label)}</div><div class="dork-row">`
+      + x.items.map(d => `<a class="dork" href="${x.g.base}${encodeURIComponent(d[1].replace('{t}', t))}" target="_blank" rel="noopener noreferrer">${esc(d[0])}</a>`).join('')
+      + `</div></div>`).join('')
+    : (f ? `<p class="muted" style="margin:12px 0">No dork matches “${esc(f)}”.</p>` : '');
 }
 
 function renderPanel(target) {
@@ -1136,7 +1150,7 @@ document.addEventListener('click', ev => {
 });
 
 document.addEventListener('input', ev => {
-  if (ev.target && ev.target.id === 'engineFilter') renderEngines($('targetInput').value.trim());
+  if (ev.target && ev.target.id === 'engineFilter') renderPanel($('targetInput').value.trim());
 });
 
 document.addEventListener('keydown', ev => {
