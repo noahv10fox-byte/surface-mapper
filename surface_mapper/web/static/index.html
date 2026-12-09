@@ -291,6 +291,9 @@ a:hover { text-decoration: underline; }
 .engine-tools .copy-all { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
   background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
 .engine-tools .copy-all:hover { border-color: var(--accent); color: var(--text); }
+.engine-tools .copy-all-links { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools .copy-all-links:hover { border-color: var(--accent); color: var(--text); }
 .card .open-all-dorks { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
   background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
 .card .open-all-dorks:hover { border-color: var(--accent); color: var(--text); }
@@ -701,6 +704,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
           <button class="open-all" type="button" title="Open all shown engines with the target">Open all</button>
           <button class="clear-pins" type="button" title="Remove all pinned engines">Clear pins</button>
           <button class="copy-all" type="button" id="copyAllOnions" title="Copy all .onion addresses from the list">Copy all .onion</button>
+          <button class="copy-all-links" type="button" id="copyAllLinks" title="Copy the links of all engines">Copy all links</button>
         </div>
         <div id="engineGrid"></div>
       </div>
@@ -1487,6 +1491,18 @@ function openAllDorks() {
   toast('Opened all dorks');
 }
 
+function copyAllLinks() {
+  const target = ($('targetInput') && $('targetInput').value.trim()) || '';
+  const urls = ENGINE_LIST.filter(x => x.e.url).map(x => x.e.url.replace('{q}', target));
+  if (!urls.length) { toast('No engine links'); return; }
+  const text = urls.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Copied ' + urls.length + ' engine links')).catch(() => toast('Copy failed'));
+  } else {
+    toast('Clipboard not available');
+  }
+}
+
 function copyAllOnions() {
   const addrs = ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion);
   if (!addrs.length) { toast('No .onion addresses'); return; }
@@ -1597,6 +1613,8 @@ document.addEventListener('click', ev => {
   if (r) { ev.preventDefault(); const box = $('engineFilter'); if (box) box.value = ''; renderPanel($('targetInput').value.trim()); }
   const cl = ev.target.closest && ev.target.closest('.copy-all');
   if (cl) { ev.preventDefault(); copyAllOnions(); }
+  const cal = ev.target.closest && ev.target.closest('.copy-all-links');
+  if (cal) { ev.preventDefault(); copyAllLinks(); }
   const od = ev.target.closest && ev.target.closest('.open-all-dorks');
   if (od) { ev.preventDefault(); openAllDorks(); }
 });
