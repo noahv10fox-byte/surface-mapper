@@ -291,6 +291,9 @@ a:hover { text-decoration: underline; }
 .engine-tools .copy-all { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
   background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
 .engine-tools .copy-all:hover { border-color: var(--accent); color: var(--text); }
+.card .open-all-dorks { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.card .open-all-dorks:hover { border-color: var(--accent); color: var(--text); }
 kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 11px; }
 .engine.tor { border-style: dashed; }
 .engine { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
@@ -704,6 +707,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
       <div class="card">
         <h3>Dorks</h3>
         <p class="muted" style="margin-top:0">A dork is a search with extra operators. These presets use the target.</p>
+        <button class="open-all-dorks" type="button" id="openAllDorks" title="Open all dork presets">Open all dorks</button>
         <div id="dorkRow"></div>
       </div>
       <div class="card">
@@ -1466,6 +1470,15 @@ function openAllEngines() {
   toast && toast('Opened shown engines');
 }
 
+function openAllDorks() {
+  const target = ($('targetInput') && $('targetInput').value.trim()) || '';
+  DORK_GROUPS.forEach(g => g.items.forEach(d => {
+    const url = g.base + encodeURIComponent(d[1].replace('{t}', target));
+    window.open(url, '_blank', 'noopener');
+  }));
+  toast('Opened all dorks');
+}
+
 function copyAllOnions() {
   const addrs = ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion);
   if (!addrs.length) { toast('No .onion addresses'); return; }
@@ -1576,6 +1589,8 @@ document.addEventListener('click', ev => {
   if (r) { ev.preventDefault(); const box = $('engineFilter'); if (box) box.value = ''; renderPanel($('targetInput').value.trim()); }
   const cl = ev.target.closest && ev.target.closest('.copy-all');
   if (cl) { ev.preventDefault(); copyAllOnions(); }
+  const od = ev.target.closest && ev.target.closest('.open-all-dorks');
+  if (od) { ev.preventDefault(); openAllDorks(); }
 });
 
 document.addEventListener('input', ev => {

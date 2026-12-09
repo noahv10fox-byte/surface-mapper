@@ -61,7 +61,7 @@ def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomain
         check_scope(t, scope, i_own_it)
     except PermissionError as e:
         console.print(f"[red]{e}[/red]")
-        raise SystemExit(2)
+        raise SystemExit(2) from e
 
     mod_list = [m.strip() for m in modules.split(",") if m.strip()]
     limiter = RateLimiter(rate)
@@ -281,9 +281,9 @@ def serve(host: str, port: int) -> None:
     """Start the interactive web panel."""
     try:
         import uvicorn
-    except ImportError:
+    except ImportError as e:
         console.print("[red]Web extras missing. Install with: pip install 'surface-mapper[web]'[/red]")
-        raise SystemExit(1)
+        raise SystemExit(1) from e
     console.print(f"[bold]surface-mapper[/bold] panel: http://{host}:{port}")
     uvicorn.run("surface_mapper.web.app:app", host=host, port=port)
 

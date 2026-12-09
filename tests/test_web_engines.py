@@ -138,3 +138,7 @@ def test_sort_reset_and_copy_link_are_behavioral():
     assert 'Copy all .onion' in html
     assert "function copyAllOnions()" in html
     assert "ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion)" in html
+    # open all dorks button
+    assert 'id="openAllDorks"' in html
+    assert 'Open all dorks' in html
+    assert "function openAllDorks()" in html

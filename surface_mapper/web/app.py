@@ -87,7 +87,7 @@ def api_scan(req: ScanRequest):
     try:
         t = parse_target(req.target)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     limiter = RateLimiter(req.rate)
     started = datetime.now(timezone.utc).isoformat()
