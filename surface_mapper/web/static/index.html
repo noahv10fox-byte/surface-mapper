@@ -276,6 +276,9 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--border); background: rgba(6,10,18,.55); color: var(--text); font-size: 13px; }
 .engine-tools input:focus { outline: none; border-color: var(--accent); }
 .engine-tools .muted { font-size: 11px; }
+.engine-tools .clear-pins { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools .clear-pins:hover { border-color: var(--accent2); color: var(--text); }
 kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 11px; }
 .engine.tor { border-style: dashed; }
 .engine .tag { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 5px; letter-spacing: .06em;
@@ -489,6 +492,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
         <div class="engine-tools">
           <input id="engineFilter" type="search" placeholder="Filter engines, for example: tor, code, maps" autocomplete="off">
           <span class="muted" id="engineCount"></span>
+          <button class="clear-pins" type="button" title="Remove all pinned engines">Clear pins</button>
         </div>
         <div id="engineGrid"></div>
       </div>
@@ -1044,6 +1048,11 @@ function togglePin(name) {
   renderEngines($('targetInput').value.trim());
 }
 
+function clearPins() {
+  savePins(new Set());
+  renderEngines($('targetInput').value.trim());
+}
+
 function engineCard(e, q, pinned, tor) {
   const title = `<span class="nm">${e.name}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
   const body = `<span class="mark">${e.mark}</span><span class="txt">${title}<br><span class="sub">${e.sub}</span></span>`;
@@ -1054,7 +1063,7 @@ function engineCard(e, q, pinned, tor) {
   if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener" title="Page where the engine publishes this address">official page</a>`);
   if (tor) meta.push(`<span class="checked" title="Date this address was last checked">checked ${TOR_CHECKED}</span>`);
   if (e.onion) meta.push(`<button class="copy" data-copy="${e.onion}" title="Copy the full .onion address">Copy .onion</button>`);
-  const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
+  const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
   return `<div class="engine${e.onion ? ' tor' : ''}">${open}${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}${star}</div>`;
 }
 
@@ -1111,7 +1120,9 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('.copy');
   if (b) { ev.preventDefault(); ev.stopPropagation(); copyOnion(b); return; }
   const p = ev.target.closest && ev.target.closest('.pin');
-  if (p) { ev.preventDefault(); ev.stopPropagation(); togglePin(p.dataset.pin); }
+  if (p) { ev.preventDefault(); ev.stopPropagation(); togglePin(p.dataset.pin); return; }
+  const c = ev.target.closest && ev.target.closest('.clear-pins');
+  if (c) { ev.preventDefault(); clearPins(); }
 });
 
 document.addEventListener('input', ev => {
@@ -1123,6 +1134,10 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
     const box = $('engineFilter');
     if (box) { ev.preventDefault(); box.focus(); }
+  }
+  if (ev.key === 'Escape' && ev.target && ev.target.id === 'engineFilter') {
+    ev.target.value = '';
+    renderEngines($('targetInput').value.trim());
   }
 });
 

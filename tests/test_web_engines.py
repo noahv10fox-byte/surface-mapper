@@ -80,6 +80,10 @@ def test_engine_filter_and_pins_are_wired():
     assert "function togglePin" in html
     assert "new Set(" in html
     assert "data-pin=" in html
+    assert 'aria-pressed="' in html
+    assert "class=\"clear-pins\"" in html
+    assert "function clearPins" in html
+    assert "'Escape'" in html
     assert "renderPanel(data.target)" in html
     # the filter text is escaped before it goes into the page
     assert "esc(f)" in html
