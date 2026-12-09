@@ -147,6 +147,11 @@ def test_sort_reset_and_copy_link_are_behavioral():
     assert 'Copy all links' in html
     assert "function copyAllLinks()" in html
     assert "ENGINE_LIST.filter(x => x.e.url).map(x => x.e.url.replace('{q}', target))" in html
+    # copy all dork links button
+    assert 'id="copyAllDorks"' in html
+    assert 'Copy all dorks' in html
+    assert "function copyAllDorks()" in html
+    assert "DORK_GROUPS.flatMap(g => g.items.map(d => g.base + encodeURIComponent(d[1].replace('{t}', target))))" in html
     # leak engines search with the target
     assert "url: 'https://dehashed.com/search?query={q}'" in html
     assert "url: 'https://leakcheck.io/?q={q}'" in html
