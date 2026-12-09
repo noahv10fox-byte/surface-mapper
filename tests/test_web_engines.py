@@ -147,6 +147,7 @@ def test_sort_reset_and_copy_link_are_behavioral():
     assert 'Copy all links' in html
     assert "function copyAllLinks()" in html
     assert "ENGINE_LIST.filter(x => x.e.url).map(x => x.e.url.replace('{q}', target))" in html
+    assert "function copyTextToClipboard(text, okMsg)" in html
     # copy all dork links button
     assert 'id="copyAllDorks"' in html
     assert 'Copy all dorks' in html

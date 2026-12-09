@@ -1500,11 +1500,7 @@ function copyAllDorks() {
   const urls = DORK_GROUPS.flatMap(g => g.items.map(d => g.base + encodeURIComponent(d[1].replace('{t}', target))));
   if (!urls.length) { toast('No dork links'); return; }
   const text = urls.join('\n');
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast('Copied ' + urls.length + ' dork links')).catch(() => toast('Copy failed'));
-  } else {
-    toast('Clipboard not available');
-  }
+  copyTextToClipboard(text, 'Copied ' + urls.length + ' dork links');
 }
 
 function copyAllLinks() {
@@ -1512,8 +1508,12 @@ function copyAllLinks() {
   const urls = ENGINE_LIST.filter(x => x.e.url).map(x => x.e.url.replace('{q}', target));
   if (!urls.length) { toast('No engine links'); return; }
   const text = urls.join('\n');
+  copyTextToClipboard(text, 'Copied ' + urls.length + ' engine links');
+}
+
+function copyTextToClipboard(text, okMsg) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast('Copied ' + urls.length + ' engine links')).catch(() => toast('Copy failed'));
+    navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => toast('Copy failed'));
   } else {
     toast('Clipboard not available');
   }
@@ -1523,11 +1523,7 @@ function copyAllOnions() {
   const addrs = ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion);
   if (!addrs.length) { toast('No .onion addresses'); return; }
   const text = addrs.join('\n');
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast('Copied ' + addrs.length + ' .onion addresses')).catch(() => toast('Copy failed'));
-  } else {
-    toast('Clipboard not available');
-  }
+  copyTextToClipboard(text, 'Copied ' + addrs.length + ' .onion addresses');
 }
 
 function engineCard(e, q, pinned) {
