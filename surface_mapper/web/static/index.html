@@ -926,7 +926,7 @@ function renderGeo(items) {
 }
 
 const ENGINE_GROUPS = [
-  { title: 'Normal web', note: '23 engines · open at once', items: [
+  { title: 'Normal web', note: '{n} engines · open at once', items: [
     { name: 'Google', mark: 'G', sub: 'largest index', url: 'https://www.google.com/search?q={q}' },
     { name: 'Bing', mark: 'B', sub: 'Microsoft index', url: 'https://www.bing.com/search?q={q}' },
     { name: 'Yahoo', mark: 'Y!', sub: 'Bing results', url: 'https://search.yahoo.com/search?p={q}' },
@@ -951,7 +951,7 @@ const ENGINE_GROUPS = [
     { name: 'MetaGer', mark: 'MG', sub: 'German meta', url: 'https://metager.org/meta/meta.ger3?eingabe={q}' },
     { name: 'Yep', mark: 'Yp', sub: 'own index', url: 'https://yep.com/web?q={q}' },
   ] },
-  { title: 'Devices, code, certificates and archives', note: '15 indexes', items: [
+  { title: 'Devices, code, certificates and archives', note: '{n} indexes', items: [
     { name: 'Shodan', mark: 'Sh', sub: 'devices on the net', url: 'https://www.shodan.io/search?query={q}' },
     { name: 'Censys', mark: 'Ce', sub: 'hosts and certificates', url: 'https://search.censys.io/search?resource=hosts&q={q}' },
     { name: 'ZoomEye', mark: 'ZE', sub: 'hosts, China', url: 'https://www.zoomeye.org/searchResult?q={q}' },
@@ -968,7 +968,7 @@ const ENGINE_GROUPS = [
     { name: 'Reddit', mark: 'Rd', sub: 'posts and users', url: 'https://www.reddit.com/search/?q={q}' },
     { name: 'Telegram', mark: 'Tg', sub: 'public channels', url: 'https://t.me/s/{q}' },
   ] },
-  { title: 'Tor network — deep web', tor: true, note: '6 entries · 4 addresses from the engine itself', items: [
+  { title: 'Tor network — deep web', tor: true, note: '{n} entries · {o} addresses from the engine itself', items: [
     { name: 'Ahmia', mark: 'Ah', sub: 'filtered onion index, also normal web', url: 'https://ahmia.fi/search/?q={q}', src: 'https://ahmia.fi/' },
     { name: 'Ahmia (onion)', mark: 'Ah', sub: 'same index, inside Tor', onion: 'juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion', src: 'https://ahmia.fi/' },
     { name: 'DuckDuckGo (onion)', mark: 'D', sub: 'normal web, in private', onion: 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion', src: 'https://support.torproject.org/onionservices/onionservices-1/' },
@@ -1030,6 +1030,7 @@ const DORK_GROUPS = [
 ];
 
 const ALL_ENGINES = ENGINE_GROUPS.flatMap(g => g.items);
+const ENGINE_LIST = ENGINE_GROUPS.flatMap(g => g.items.map(e => ({ e, g })));
 const PIN_KEY = 'ciberespai.pins';
 const TOR_CHECKED = '2026-12-09';  // date the Tor addresses were last checked
 
@@ -1072,14 +1073,21 @@ function renderEngines(target) {
   const box = $('engineFilter');
   const f = (box ? box.value : '').trim().toLowerCase();
   const saved = pins();
-  const list = ENGINE_GROUPS.flatMap(g => g.items.map(e => ({ e, g })));
-  const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title}`.toLowerCase().includes(f);
+  const list = ENGINE_LIST;
+  const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title} ${x.e.onion || ''} ${x.e.src || ''}`.toLowerCase().includes(f);
   const groups = [];
   const pinned = list.filter(x => saved.has(x.e.name) && match(x));
   if (pinned.length) groups.push({ title: 'Pinned', note: `${pinned.length} saved in this browser`, items: pinned });
   ENGINE_GROUPS.forEach(g => {
-    const items = g.items.filter(e => match({ e, g })).map(e => ({ e, g }));
-    if (items.length) groups.push({ title: g.title, note: g.note, items });
+    const items = g.items
+      .filter(e => !saved.has(e.name))
+      .filter(e => match({ e, g }))
+      .map(e => ({ e, g }));
+    if (items.length) {
+      const onionCount = g.items.filter(e => e.onion).length;
+      const note = g.note.replace('{n}', g.items.length).replace('{o}', onionCount);
+      groups.push({ title: g.title, note, items });
+    }
   });
   $('engineGrid').innerHTML = groups.length
     ? groups.map(g =>
@@ -1088,6 +1096,8 @@ function renderEngines(target) {
     : `<p class="muted" style="margin:12px 0">No engine matches “${esc(f)}”.</p>`;
   const count = $('engineCount');
   if (count) count.textContent = list.filter(match).length + ' of ' + ALL_ENGINES.length + ' shown';
+  const clearBtn = document.querySelector('.clear-pins');
+  if (clearBtn) clearBtn.style.display = saved.size ? '' : 'none';
 }
 
 function renderDorks(target) {
@@ -1105,7 +1115,7 @@ function renderPanel(target) {
 
 function copyOnion(btn) {
   const text = btn.dataset.copy;
-  const ok = () => { btn.textContent = 'Copied'; btn.classList.add('ok'); };
+  const ok = () => { btn.textContent = 'Copied'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'Copy .onion'; btn.classList.remove('ok'); }, 2000); };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(ok).catch(fallback);
   } else fallback();

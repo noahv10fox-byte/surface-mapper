@@ -89,6 +89,19 @@ def test_engine_filter_and_pins_are_wired():
     assert "esc(f)" in html
 
 
+def test_panel_simplifications_are_wired():
+    html = _html()
+    assert "const ENGINE_LIST = ENGINE_GROUPS.flatMap" in html
+    assert "replace('{n}', g.items.length)" in html
+    assert "replace('{o}', onionCount)" in html
+    assert "x.e.onion || ''" in html
+    assert "x.e.src || ''" in html
+    assert "setTimeout(() => { btn.textContent = 'Copy .onion'" in html
+    assert "saved.size ? '' : 'none'" in html
+    # pinned engines are not duplicated in their original group
+    assert "!saved.has(e.name)" in html
+
+
 def test_dork_groups_use_encoded_placeholder():
     html = _html()
     assert "const DORK_GROUPS = [" in html
