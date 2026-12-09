@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ciberespai — OSINT Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b1220'/%3E%3Cpath d='M12 4 5 7v5c0 4 3 6.5 7 8 4-1.5 7-4 7-8V7l-7-3Z' fill='%2338bdf8'/%3E%3Ccircle cx='12' cy='11' r='2.4' fill='%230b1220'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#060a12">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root {
+  --bg: #060a12;
+  --panel: rgba(16, 23, 38, .78);
+  --panel-solid: #101726;
+  --panel2: #162034;
+  --border: rgba(120, 160, 220, .14);
+  --border-strong: rgba(120, 160, 220, .28);
+  --text: #e8eefb;
+  --muted: #8b9ab8;
+  --accent: #38bdf8;
+  --accent2: #8b5cf6;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(139, 92, 246, .18), transparent 60%),
+    radial-gradient(800px 450px at 0% 0%, rgba(56, 189, 248, .14), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(120,160,220,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,160,220,.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+}
+.app { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; position: relative; }
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(14, 21, 35, .92), rgba(9, 14, 24, .92));
+  padding: 56px 14px 20px; display: flex; flex-direction: column; gap: 20px;
+  position: sticky; top: 0; height: 100vh; z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow: 0 6px 20px rgba(56, 189, 248, .35);
+}
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-name { font-weight: 800; font-size: 19px; letter-spacing: .3px; }
+.brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; margin-top: 1px; }
+.nav { display: flex; flex-direction: column; gap: 3px; }
+.nav button {
+  display: flex; align-items: center; gap: 10px;
+  background: transparent; border: 0; color: var(--muted);
+  text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  font-size: 14px; transition: background .15s, color .15s;
+}
+.nav button .ico { width: 16px; opacity: .8; }
+.nav button:hover { background: rgba(120, 160, 220, .08); color: var(--text); }
+.nav button.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, .18), rgba(139, 92, 246, .08));
+  color: var(--text); box-shadow: inset 2px 0 0 var(--accent);
+}
+.auth {
+  margin-top: auto; background: rgba(22, 32, 52, .6); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; font-size: 12px; color: var(--muted); line-height: 1.45;
+}
+.auth label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
+.auth input { accent-color: var(--accent); margin-top: 2px; width: 15px; height: 15px; }
+.auth.active { border-color: rgba(52, 211, 153, .4); }
+.side-foot { font-size: 11px; color: var(--muted); padding: 0 8px; }
+.main { padding: 24px 32px 70px; max-width: 1420px; width: 100%; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.topbar .pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: rgba(16, 23, 38, .7); font-size: 12px; color: var(--muted);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+button.pill { cursor: pointer; font: inherit; color: var(--muted); }
+button.pill:hover { border-color: var(--accent); color: var(--text); }
+button.pill b { color: var(--accent); font-weight: 700; }
+.dot.busy { background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.hero { margin-bottom: 18px; }
+.hero h1 {
+  margin: 0; font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -.6px;
+  background: linear-gradient(90deg, #fff 10%, #9fd8ff 55%, #c4b5fd 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.searchcard {
+  position: relative; border: 1px solid var(--border); border-radius: 18px;
+  background: linear-gradient(180deg, rgba(22, 32, 52, .75), rgba(14, 21, 35, .85));
+  padding: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(8px);
+}
+.searchbar { display: flex; gap: 10px; flex-wrap: wrap; }
+.input-wrap { position: relative; flex: 1; min-width: 260px; }
+.input-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; opacity: .55; }
+.searchbar input[type=text] {
+  width: 100%; padding: 14px 14px 14px 44px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: rgba(6, 10, 18, .65);
+  color: var(--text); font-size: 15px; outline: none; transition: border .15s, box-shadow .15s;
+}
+.searchbar input[type=text]::placeholder { color: #64748b; }
+.searchbar input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, .14); }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+  padding: 13px 22px; border-radius: 12px; border: 0; cursor: pointer; font-size: 14px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), #2563eb); color: #04121f;
+  box-shadow: 0 8px 22px rgba(56, 189, 248, .28); transition: transform .12s, filter .15s;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.btn.alt { background: linear-gradient(135deg, var(--accent2), #6d28d9); color: #fff; box-shadow: 0 8px 22px rgba(139, 92, 246, .28); }
+.btn.ghost { background: rgba(22, 32, 52, .8); color: var(--text); border: 1px solid var(--border-strong); box-shadow: none; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 13px; }
+.chips .lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.chip {
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: rgba(10, 16, 28, .55); color: var(--muted); font-size: 12px;
+  cursor: pointer; user-select: none; transition: .15s;
+}
+.chip:hover { border-color: var(--border-strong); color: var(--text); }
+.chip.on { border-color: rgba(56, 189, 248, .55); color: #dff6ff; background: rgba(56, 189, 248, .12); }
+.extra-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+.extra-row input {
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: rgba(6, 10, 18, .55); color: var(--text); font-size: 13px; outline: none;
+}
+.extra-row input:focus { border-color: var(--accent2); }
+.history { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+.history .hchip {
+  font-size: 12px; color: var(--muted); border: 1px dashed var(--border-strong);
+  padding: 5px 10px; border-radius: 999px; cursor: pointer; background: transparent;
+}
+.history .hchip:hover { color: var(--text); border-style: solid; }
+.status { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 18px; display: flex; align-items: center; gap: 8px; }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0 0 18px 18px; overflow: hidden; display: none; }
+.progress.on { display: block; }
+.progress i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent); animation: slide 1.1s infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+.section { display: none; margin-top: 20px; }
+.section.active { display: block; animation: fade .28s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.stat {
+  border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(22, 32, 52, .7), rgba(12, 18, 30, .7));
+}
+.stat .v { font-size: 27px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-top: 16px;
+  background: linear-gradient(180deg, rgba(20, 29, 46, .72), rgba(12, 18, 30, .78));
+  backdrop-filter: blur(6px);
+}
+.card h3 {
+  margin: 0 0 14px; font-size: 12px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.card h3::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent2)); }
+.two { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+.muted { color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); font-size: 13px; padding: 14px 0; text-align: center; }
+.empty b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; }
+tr:last-child td { border-bottom: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
+.badge.ok { background: rgba(52, 211, 153, .14); color: var(--ok); }
+.badge.warn { background: rgba(251, 191, 36, .14); color: var(--warn); }
+.badge.danger { background: rgba(251, 113, 133, .14); color: var(--danger); }
+.badge.info { background: rgba(56, 189, 248, .14); color: var(--accent); }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+.risk { display: flex; align-items: center; gap: 18px; }
+.ring { width: 108px; height: 108px; transform: rotate(-90deg); flex: 0 0 auto; }
+.ring .bg { fill: none; stroke: rgba(120, 160, 220, .14); stroke-width: 9; }
+.ring .fg { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
+.risk-num { position: absolute; font-size: 26px; font-weight: 800; }
+.ring-wrap { position: relative; display: grid; place-items: center; width: 108px; height: 108px; }
+.risk-meta .t { font-size: 14px; font-weight: 700; }
+.risk-meta .d { font-size: 12px; color: var(--muted); margin-top: 4px; max-width: 300px; line-height: 1.5; }
+.map-shell { position: relative; }
+#map { height: 430px; border-radius: 12px; background: var(--panel2); z-index: 0; }
+.leaflet-container { background: #0b1424; }
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ""; position: absolute; left: 8px; top: 5px; bottom: 5px; width: 2px;
+  background: linear-gradient(var(--accent), var(--accent2), transparent); }
+.tl-item { position: relative; margin-bottom: 17px; }
+.tl-item::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg); box-shadow: 0 0 10px rgba(56,189,248,.5); }
+.tl-date { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-title { font-weight: 700; font-size: 14px; margin-top: 1px; }
+.tl-desc { font-size: 13px; color: var(--muted); }
+.account-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.account-row:last-of-type { border-bottom: 0; }
+.account-name { font-weight: 700; font-size: 14px; }
+.account-url { font-size: 12px; word-break: break-all; }
+.avatar-box { display: flex; gap: 16px; align-items: center; }
+.avatar {
+  width: 84px; height: 84px; border-radius: 18px; object-fit: cover; flex: 0 0 auto;
+  border: 2px solid var(--border-strong); background: var(--panel2);
+}
+.avatar.ph { display: grid; place-items: center; font-size: 30px; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 12px; font-size: 13px; }
+.kv .k { color: var(--muted); }
+.export-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.export-row button {
+  padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border-strong);
+  background: rgba(22, 32, 52, .7); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.export-row button:hover { border-color: var(--accent); color: var(--accent); }
+.src-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.src { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: rgba(6,10,18,.35); }
+.src .n { font-size: 13px; font-weight: 700; }
+.src .w { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.src .host { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--accent); margin-top: 4px; }
+.foot { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--border);
+  color: var(--muted); font-size: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 18px);
+  background: #162034; border: 1px solid var(--border-strong); color: var(--text);
+  padding: 10px 16px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; z-index: 999; box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.group-title { font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted);
+  margin: 16px 0 2px; display: flex; align-items: center; gap: 8px; }
+.group-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.note { border-left: 2px solid var(--accent2); padding: 8px 12px; margin: 10px 0 0;
+  background: rgba(139, 92, 246, .07); border-radius: 0 8px 8px 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.engine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.engine { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: 11px;
+  border: 1px solid var(--border); background: rgba(6,10,18,.4); color: var(--text); text-decoration: none; transition: .15s; }
+.engine:hover { border-color: var(--accent); transform: translateY(-1px); text-decoration: none; }
+.engine .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  font-weight: 800; font-size: 13px; background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(139,92,246,.2)); color: var(--accent); }
+.engine .nm { font-size: 13px; font-weight: 700; }
+.engine .sub { font-size: 11px; color: var(--muted); }
+.engine-head { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 10px; }
+.engine-head:first-child { margin-top: 4px; }
+.engine-head h4 { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.engine-head .count { font-size: 11px; color: var(--muted); opacity: .7; }
+.engine { position: relative; flex-direction: column; align-items: stretch; }
+.engine-link { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; min-width: 0; }
+.engine-link:hover { text-decoration: none; }
+.engine .txt { min-width: 0; }
+.engine .meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.engine .official { font-size: 10px; color: var(--accent); opacity: .85; border: none; padding: 0; background: none; display: inline; }
+.engine .official:hover { text-decoration: underline; }
+.engine .meta .copy { margin: 0; }
+.engine .checked { font-size: 10px; color: var(--muted); opacity: .8; }
+.engine .pin { position: absolute; top: 8px; right: 8px; border: none; background: none; cursor: pointer;
+  font-size: 14px; line-height: 1; color: var(--border-strong); padding: 2px; }
+.engine .pin:hover { color: var(--accent2); }
+.engine .pin.on { color: var(--accent2); }
+.engine-tools { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; flex-wrap: wrap; }
+.engine-tools input { flex: 1 1 240px; max-width: 380px; padding: 9px 12px; border-radius: 9px;
+  border: 1px solid var(--border); background: rgba(6,10,18,.55); color: var(--text); font-size: 13px; }
+.engine-tools input:focus { outline: none; border-color: var(--accent); }
+.engine-tools .muted { font-size: 11px; }
+kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 11px; }
+.engine.tor { border-style: dashed; }
+.engine .tag { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 5px; letter-spacing: .06em;
+  background: rgba(139,92,246,.18); color: var(--accent2); vertical-align: middle; }
+.copy { margin-top: 5px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.5); color: var(--muted); font-size: 11px; cursor: pointer; }
+.copy:hover { border-color: var(--accent2); color: var(--text); }
+.copy.ok { color: var(--accent2); border-color: var(--accent2); }
+.tor-notes { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.dork-group { margin-top: 14px; }
+.dork-group:first-child { margin-top: 0; }
+.dork-group .lbl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+.dork-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.dork { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(6,10,18,.4);
+  color: var(--text); font-size: 12px; cursor: pointer; text-decoration: none; }
+.dork:hover { border-color: var(--accent2); text-decoration: none; }
+.port { display: inline-block; padding: 2px 7px; margin: 2px 4px 2px 0; border-radius: 6px;
+  background: rgba(56,189,248,.12); color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.vuln { display: inline-block; padding: 2px 7px; margin: 2px 4px 2px 0; border-radius: 6px;
+  background: rgba(251,113,133,.14); color: var(--danger); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; overflow: auto;
+  max-height: 560px; font-size: 12px; line-height: 1.55; border: 1px solid var(--border); }
+.spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--border-strong);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.gs { color: var(--ok); } .ws { color: var(--warn); } .ds { color: var(--danger); }
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
+    padding: 54px 14px 14px; gap: 12px; }
+  .nav { flex-direction: row; flex-wrap: wrap; }
+  .auth { width: 100%; margin-top: 0; }
+  .side-foot { display: none; }
+  .main { padding: 18px 16px 60px; }
+  .two { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#04121f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z"/>
+          <circle cx="12" cy="11" r="3"/><path d="M12 14v3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Ciberespai</div>
+        <div class="brand-sub">OSINT panel</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="active" data-section="overview"><span class="ico">◉</span>Overview</button>
+      <button data-section="email"><span class="ico">✉</span>Email</button>
+      <button data-section="accounts"><span class="ico">◎</span>Registered Accounts</button>
+      <button data-section="breaches"><span class="ico">⚑</span>Breaches</button>
+      <button data-section="sources"><span class="ico">✧</span>Open sources</button>
+      <button data-section="engines"><span class="ico">↗</span>Search engines</button>
+      <button data-section="network"><span class="ico">⌖</span>Network &amp; Map</button>
+      <button data-section="timeline"><span class="ico">↺</span>Timeline</button>
+      <button data-section="export"><span class="ico">⇩</span>Export</button>
+      <button data-section="raw"><span class="ico">{ }</span>Raw JSON</button>
+    </nav>
+
+    <div class="auth" id="authCard">
+      <label><input type="checkbox" id="authCheck">
+        <span>I own, or am authorized to assess, this target. All checks are passive.</span>
+      </label>
+    </div>
+    <div class="side-foot">Ciberespai v1.0 · local only</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="pill"><span class="dot" id="stateDot"></span><span id="stateText">Ready</span></div>
+      <button class="pill" id="sourcesBtn" title="Show where each lookup goes">Public sources · <b>view list</b></button>
+    </div>
+
+    <div class="hero">
+      <h1>Investigate a digital footprint</h1>
+      <p>Domain, IP, email and username reconnaissance from open sources.</p>
+    </div>
+
+    <div class="searchcard">
+      <div class="searchbar">
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="targetInput" placeholder="example.com · 1.2.3.4 · name@example.com" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn" id="scanBtn">Search</button>
+      </div>
+
+      <div class="chips">
+        <span class="lbl">Modules</span>
+        <span class="chip on" data-mod="dns">DNS</span>
+        <span class="chip on" data-mod="whois">WHOIS</span>
+        <span class="chip on" data-mod="http">HTTP</span>
+        <span class="chip on" data-mod="geo">Geo</span>
+        <span class="chip on" data-mod="hibp">Breaches</span>
+        <span class="chip on" data-mod="sources">More sources</span>
+        <span class="chip" data-mod="emails">Emails</span>
+      </div>
+
+      <div class="extra-row">
+        <input id="emailName" placeholder="Email name: First Last" style="flex:1;min-width:190px">
+        <input id="usernameInput" placeholder="Username / handle" style="flex:1;min-width:190px">
+        <button class="btn alt" id="usernameBtn">Check username</button>
+      </div>
+
+      <div class="history" id="historyRow"></div>
+      <div class="status" id="statusLine"></div>
+      <div class="progress" id="progressBar"><i></i></div>
+    </div>
+
+    <div class="section active" id="sec-overview">
+      <div class="two">
+        <div class="card" style="margin-top:16px">
+          <h3>Risk score</h3>
+          <div class="risk">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120">
+                <circle class="bg" cx="60" cy="60" r="50"></circle>
+                <circle class="fg" id="riskRing" cx="60" cy="60" r="50"
+                  stroke="#34d399" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+              </svg>
+              <div class="risk-num" id="riskValue">—</div>
+            </div>
+            <div class="risk-meta">
+              <div class="t" id="riskLabel">No scan yet</div>
+              <div class="d" id="riskDesc">Run a search. Ciberespai rates exposure from breaches, mail records and open services.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Target</h3>
+          <div id="summaryBox" class="empty"><b>Nothing scanned</b>Enter a target above to start.</div>
+        </div>
+      </div>
+
+      <div class="grid" id="statsGrid" style="margin-top:16px"></div>
+
+      <div class="card">
+        <h3>Findings</h3>
+        <div id="findingsBox" class="empty"><b>No findings</b>Results will appear here.</div>
+      </div>
+
+      <div class="card" id="sourcesCard">
+        <h3>Sources &amp; privacy</h3>
+        <div class="src-grid">
+          <div class="src"><div class="n">Certificate logs</div><div class="w">Subdomain names from public certificate records.</div><div class="host">crt.sh</div></div>
+          <div class="src"><div class="n">Email profile</div><div class="w">Public avatar and profile for an email address.</div><div class="host">gravatar.com</div></div>
+          <div class="src"><div class="n">Breach data</div><div class="w">Known breaches for an email or domain. Needs a key.</div><div class="host">haveibeenpwned.com</div></div>
+          <div class="src"><div class="n">IP location</div><div class="w">Approximate city and network for an IP address.</div><div class="host">ip-api.com</div></div>
+          <div class="src"><div class="n">Open sources</div><div class="w">Archive history, open ports, public scans, more subdomains.</div><div class="host">archive.org · shodan.io · urlscan.io · hackertarget.com</div></div>
+          <div class="src"><div class="n">Direct lookups</div><div class="w">DNS, WHOIS, one HTTP GET, profile pages and map tiles.</div><div class="host">target · openstreetmap.org</div></div>
+        </div>
+        <p class="note">Each lookup sends the target to the service shown. Ciberespai keeps no database. Search history stays in this browser only (localStorage).</p>
+      </div>
+    </div>
+
+    <div class="section" id="sec-email">
+      <div class="two">
+        <div class="card">
+          <h3>Gravatar profile</h3>
+          <div id="emailBox" class="empty"><b>No email scanned</b>Search an email address to see its public Gravatar profile.</div>
+        </div>
+        <div class="card">
+          <h3>Mail records</h3>
+          <div id="mailBox" class="empty"><b>No mail data</b>MX, SPF and DMARC records appear here.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Email breaches</h3>
+        <div id="emailBreachesBox" class="empty"><b>No breach data</b>Set HIBP_API_KEY to check this address against HaveIBeenPwned.</div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-accounts">
+      <div class="card">
+        <h3>Registered accounts — username check</h3>
+        <div id="accountsBox" class="empty"><b>Not checked</b>Type a username above and press “Check username”.</div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-breaches">
+      <div class="card">
+        <h3>Breached accounts — HaveIBeenPwned</h3>
+        <div id="breachesBox" class="empty"><b>No breach data</b>Set the HIBP_API_KEY environment variable to enable breach lookups.</div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-sources">
+      <div class="two">
+        <div class="card"><h3>Archive history — Wayback Machine</h3><div id="waybackBox" class="empty">No data.</div></div>
+        <div class="card"><h3>Registration — RDAP</h3><div id="rdapBox" class="empty">No data.</div></div>
+      </div>
+      <div class="card"><h3>Open ports and vulnerabilities — Shodan InternetDB</h3><div id="internetdbBox" class="empty">No data.</div></div>
+      <div class="two">
+        <div class="card"><h3>More subdomains — HackerTarget</h3><div id="htBox" class="empty">No data.</div></div>
+        <div class="card"><h3>Public scans — urlscan.io</h3><div id="urlscanBox" class="empty">No data.</div></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-engines">
+      <div class="card">
+        <h3>Search engines</h3>
+        <p class="muted" style="margin-top:0">23 normal engines, 15 indexes for devices, code and certificates, and 6 Tor entries. Click an engine to open it with the target. Press <kbd>/</kbd> to filter, and <kbd>★</kbd> to pin the engines you use most.</p>
+        <div class="engine-tools">
+          <input id="engineFilter" type="search" placeholder="Filter engines, for example: tor, code, maps" autocomplete="off">
+          <span class="muted" id="engineCount"></span>
+        </div>
+        <div id="engineGrid"></div>
+      </div>
+      <div class="card">
+        <h3>Dorks</h3>
+        <p class="muted" style="margin-top:0">A dork is a search with extra operators. These presets use the target.</p>
+        <div id="dorkRow"></div>
+      </div>
+      <div class="card">
+        <h3>Tor network — what you must know</h3>
+        <ul class="muted tor-notes">
+          <li>Every address here comes from the page of the engine itself, or from the Tor Project. Each Tor card links that page as “official page”.</li>
+          <li>We removed Haystak, Deep Search, Onion Search and OnionSeek: no page of the engine confirms their address.</li>
+          <li>A <span class="mono">.onion</span> address opens only in Tor Browser. A normal browser cannot open it.</li>
+          <li>Install Tor Browser, then copy an address below and paste it in the bar. The panel cannot open it for you.</li>
+          <li>Every page in Tor is slow. A search can take 10 to 60 seconds. Be patient and do not reload.</li>
+          <li>An engine can move its address or stop. A copied address can be a fake. Check it before you trust it.</li>
+          <li>Tor engines show unfiltered results. Bad and illegal pages are normal there. Stay inside the law.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section" id="sec-network">
+      <div class="card">
+        <h3>Geolocation map</h3>
+        <div class="map-shell"><div id="map"></div></div>
+      </div>
+      <div class="two" style="margin-top:0">
+        <div class="card"><h3>HTTP probes</h3><div id="httpBox" class="empty">No data.</div></div>
+        <div class="card"><h3>DNS / WHOIS</h3><div id="dnsBox" class="empty">No data.</div></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-timeline">
+      <div class="card">
+        <h3>Activity timeline</h3>
+        <div class="timeline" id="timelineBox"><div class="empty">No events yet.</div></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-export">
+      <div class="card">
+        <h3>Export last result</h3>
+        <div class="export-row">
+          <button id="exportJson">JSON</button>
+          <button id="exportMd">Markdown</button>
+          <button id="exportCsv">CSV</button>
+        </div>
+        <p class="muted" style="margin-top:12px">Exports the most recent scan result.</p>
+      </div>
+    </div>
+
+    <div class="section" id="sec-raw">
+      <div class="card"><h3>Raw JSON</h3><pre class="json" id="rawBox">{}</pre></div>
+    </div>
+
+    <footer class="foot">
+      <span>Ciberespai · Passive OSINT workspace</span>
+      <span>For authorized use only · v1.0.0</span>
+    </footer>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+let lastResult = null;
+let map = null;
+let markers = [];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('on')));
+document.querySelectorAll('.nav button').forEach(b =>
+  b.addEventListener('click', () => activateSection(b.dataset.section)));
+document.getElementById('authCheck').addEventListener('change', e =>
+  $('authCard').classList.toggle('active', e.target.checked));
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+$('sourcesBtn').addEventListener('click', () => {
+  activateSection('overview');
+  const card = $('sourcesCard');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.style.borderColor = 'var(--accent)';
+  setTimeout(() => { card.style.borderColor = ''; }, 1600);
+});
+
+function activateSection(name) {
+  document.querySelectorAll('.nav button').forEach(x =>
+    x.classList.toggle('active', x.dataset.section === name));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const sec = $('sec-' + name);
+  if (sec) sec.classList.add('active');
+  if (name === 'network') { initMap(); setTimeout(() => map && map.invalidateSize(), 80); }
+}
+
+function initMap() {
+  if (map) return;
+  map = L.map('map', { zoomControl: true }).setView([24, 0], 2);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 18
+  }).addTo(map);
+}
+
+function setStatus(msg, busy) {
+  $('statusLine').innerHTML = (busy ? '<span class="spinner"></span>' : '') + esc(msg);
+  $('progressBar').classList.toggle('on', !!busy);
+  $('stateDot').classList.toggle('busy', !!busy);
+  $('stateText').textContent = busy ? 'Working' : 'Ready';
+}
+
+function selectedModules() {
+  return Array.from(document.querySelectorAll('.chip.on')).map(c => c.dataset.mod);
+}
+
+/* ---------- history ---------- */
+function loadHistory() {
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem('ciberespai_history') || '[]'); } catch (e) { items = []; }
+  const row = $('historyRow');
+  row.innerHTML = items.length ? '<span class="lbl muted" style="font-size:12px">Recent</span>' : '';
+  for (const it of items.slice(0, 6)) {
+    const el = document.createElement('span');
+    el.className = 'hchip';
+    el.textContent = it;
+    el.addEventListener('click', () => { $('targetInput').value = it; $('scanBtn').click(); });
+    row.appendChild(el);
+  }
+}
+function pushHistory(target) {
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem('ciberespai_history') || '[]'); } catch (e) { items = []; }
+  items = [target, ...items.filter(x => x !== target)].slice(0, 8);
+  localStorage.setItem('ciberespai_history', JSON.stringify(items));
+  loadHistory();
+}
+
+/* ---------- scan ---------- */
+$('scanBtn').addEventListener('click', async () => {
+  const target = $('targetInput').value.trim();
+  if (!target) { setStatus('Enter a target first.'); return; }
+  if (!$('authCheck').checked) { setStatus('Tick the authorization box first.'); return; }
+  const btn = $('scanBtn');
+  btn.disabled = true; btn.textContent = 'Searching…';
+  setStatus('Collecting open-source data for ' + target + ' …', true);
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target, modules: selectedModules(), i_own_it: true,
+        email_name: $('emailName').value.trim() || null
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus('Error: ' + (data.detail || res.status)); return; }
+    lastResult = data;
+    renderAll(data);
+    pushHistory(target);
+    activateSection(data.target_type === 'email' ? 'email' : 'overview');
+    setStatus('Done. ' + (data.findings?.length || 0) + ' findings, ' + (data.errors?.length || 0) + ' warnings.');
+  } catch (e) {
+    setStatus('Request failed: ' + e);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Search';
+  }
+});
+
+$('usernameBtn').addEventListener('click', async () => {
+  const u = $('usernameInput').value.trim();
+  if (!u) { setStatus('Type a username first.'); return; }
+  const box = $('accountsBox');
+  box.innerHTML = '<span class="spinner"></span> Checking ' + esc(u) + ' across platforms…';
+  try {
+    const res = await fetch('/api/username', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u })
+    });
+    renderAccounts(await res.json());
+    activateSection('accounts');
+  } catch (e) { box.textContent = 'Failed: ' + e; }
+});
+
+/* ---------- render ---------- */
+function renderAll(data) {
+  const d = data.data || {};
+  const email = d.email;
+  renderSummary(data);
+  renderRisk(data.risk_score, data);
+  renderFindings(data.findings);
+  renderEmail(email);
+  renderBreaches(email ? email.breaches : d.hibp);
+  renderHttp(d.http);
+  renderDns(d, email);
+  renderGeo(d.geo);
+  renderSources(d.sources);
+  renderPanel(data.target);
+  renderTimeline(data);
+  $('rawBox').textContent = JSON.stringify(data, null, 2);
+
+  const stats = [];
+  if (email) {
+    stats.push([email.gravatar?.exists ? 'yes' : 'no', 'Gravatar']);
+    stats.push([(email.mail?.mx || []).length, 'MX hosts']);
+    stats.push([(email.breaches || []).length, 'Breaches']);
+    stats.push([email.mail?.provider || 'unknown', 'Mail provider']);
+    stats.push([(data.findings || []).length, 'Findings']);
+  } else {
+    stats.push([(d.dns?.subdomains || []).length, 'Subdomains']);
+    stats.push([(d.http || []).length, 'HTTP probes']);
+    stats.push([(d.hibp || []).length, 'Breaches']);
+    stats.push([(d.geo || []).length, 'Geo IPs']);
+    stats.push([(d.sources?.wayback?.count || 0), 'Archive snapshots']);
+  }
+  $('statsGrid').innerHTML = stats.map(([v, l]) =>
+    `<div class="stat"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+}
+
+function renderSummary(data) {
+  const d = data.data || {};
+  const isEmail = data.target_type === 'email';
+  $('summaryBox').className = '';
+  $('summaryBox').innerHTML = `
+    <div class="kv">
+      <div class="k">Target</div><div><strong>${esc(data.target)}</strong></div>
+      <div class="k">Type</div><div>${esc(data.target_type || 'domain')}</div>
+      ${isEmail ? `<div class="k">Domain</div><div>${esc(d.email?.domain)}</div>` : ''}
+      <div class="k">Modules</div><div>${(data.modules || []).map(esc).join(', ') || '—'}</div>
+      <div class="k">Started</div><div class="mono">${esc(data.started_at)}</div>
+      <div class="k">Finished</div><div class="mono">${esc(data.finished_at)}</div>
+      <div class="k">Warnings</div><div>${(data.errors || []).length}</div>
+    </div>
+    ${(data.errors || []).length ? `<div class="muted" style="margin-top:10px">${data.errors.map(esc).join('<br>')}</div>` : ''}`;
+}
+
+function renderRisk(score, data) {
+  score = Number.isFinite(score) ? score : 0;
+  const ring = $('riskRing');
+  const circumference = 2 * Math.PI * 50;
+  ring.setAttribute('stroke-dasharray', circumference.toFixed(1));
+  ring.setAttribute('stroke-dashoffset', (circumference * (1 - score / 100)).toFixed(1));
+  ring.setAttribute('stroke', score >= 60 ? '#fb7185' : score >= 30 ? '#fbbf24' : '#34d399');
+  $('riskValue').textContent = score;
+  $('riskValue').className = 'risk-num ' + (score >= 60 ? 'ds' : score >= 30 ? 'ws' : 'gs');
+  $('riskLabel').textContent = score >= 60 ? 'High exposure' : score >= 30 ? 'Moderate exposure' : score > 0 ? 'Low exposure' : 'Clean';
+  $('riskDesc').textContent = score >= 60
+    ? 'Many exposed signals. Review breaches, mail records and open services.'
+    : score >= 30 ? 'Some exposed signals. Check the findings list.'
+    : 'Few exposed signals from the selected modules.';
+}
+
+function renderFindings(findings) {
+  const box = $('findingsBox');
+  if (!findings?.length) {
+    box.className = 'empty';
+    box.innerHTML = '<b>No findings</b>Results will appear here.';
+    return;
+  }
+  box.className = '';
+  box.innerHTML = findings.map(f => {
+    const cls = f.severity === 'high' ? 'danger' : f.severity === 'medium' ? 'warn' : 'info';
+    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span class="badge ${cls}">${esc(f.severity)}</span>
+      <div><strong>${esc(f.module)}</strong> · ${esc(f.kind)}<div class="muted">${esc(f.value)}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderEmail(email) {
+  const box = $('emailBox');
+  const mail = $('mailBox');
+  const br = $('emailBreachesBox');
+  if (!email) {
+    box.className = 'empty';
+    box.innerHTML = '<b>No email scanned</b>Search an email address to see its public Gravatar profile.';
+    mail.className = 'empty';
+    mail.innerHTML = '<b>No mail data</b>MX, SPF and DMARC records appear here.';
+    br.className = 'empty';
+    br.innerHTML = '<b>No breach data</b>Set HIBP_API_KEY to check this address against HaveIBeenPwned.';
+    return;
+  }
+  const g = email.gravatar || {};
+  const p = g.profile || {};
+  box.className = '';
+  if (g.exists) {
+    box.innerHTML = `<div class="avatar-box">
+        <img class="avatar" src="${esc(g.avatar_url)}" alt="Gravatar"
+             onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar ph',textContent:'?'}))">
+        <div>
+          <div style="font-size:18px;font-weight:800">${esc(p.display_name || 'Gravatar profile')}</div>
+          ${p.location ? `<div class="muted">${esc(p.location)}</div>` : ''}
+          ${p.profile_url ? `<div style="margin-top:6px"><a href="${esc(p.profile_url)}" target="_blank" rel="noopener">Open Gravatar profile</a></div>` : ''}
+        </div>
+      </div>
+      ${p.about ? `<p class="muted" style="margin:12px 0 0">${esc(p.about)}</p>` : ''}
+      ${(p.accounts || []).length ? `<div style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Linked accounts in Gravatar</div>
+        ${p.accounts.map(a => `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <strong>${esc(a.name || a.domain)}</strong> · ${esc(a.username || '')}
+          ${a.url ? `<div class="account-url"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a></div>` : ''}
+        </div>`).join('')}</div>` : ''}
+      <div class="muted mono" style="margin-top:12px">MD5 ${esc(g.hash)}</div>`;
+  } else {
+    box.innerHTML = `<div class="avatar-box">
+        <div class="avatar ph">?</div>
+        <div><div style="font-size:16px;font-weight:800">No Gravatar profile</div>
+        <div class="muted">No public avatar for this address.</div></div>
+      </div><div class="muted mono" style="margin-top:12px">MD5 ${esc(g.hash || '')}</div>`;
+  }
+
+  mail.className = '';
+  const m = email.mail || {};
+  const mxRows = (m.mx || []).map(r => `<tr><td class="mono">${esc(r.value)}</td><td class="mono">${esc(r.ttl)}</td></tr>`).join('');
+  mail.innerHTML = `
+    <div class="kv">
+      <div class="k">Provider</div><div><strong>${esc(m.provider || 'Unknown')}</strong></div>
+      <div class="k">MX hosts</div><div>${(m.mx || []).length}</div>
+      <div class="k">SPF</div><div>${m.spf?.length ? '<span class="badge ok">present</span>' : '<span class="badge danger">missing</span>'}</div>
+      <div class="k">DMARC</div><div>${m.dmarc?.length ? '<span class="badge ok">present</span>' : '<span class="badge danger">missing</span>'}</div>
+    </div>
+    ${mxRows ? `<table style="margin-top:12px"><thead><tr><th>MX host</th><th>TTL</th></tr></thead><tbody>${mxRows}</tbody></table>` : ''}
+    ${m.spf?.length ? `<div class="muted mono" style="margin-top:10px">${esc(m.spf.join(' '))}</div>` : ''}`;
+
+  br.className = '';
+  const list = email.breaches || [];
+  if (!list.length) {
+    br.innerHTML = '<div class="empty"><b>No breaches listed</b>Either this address is clean, or HIBP_API_KEY is not set.</div>';
+    return;
+  }
+  br.innerHTML = list.map(b => b.error
+    ? `<div class="muted">Error: ${esc(b.error)}</div>`
+    : `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong>${esc(b.name || b.title)}</strong> <span class="badge danger">${esc(b.breach_date)}</span>
+        <div class="muted">${esc(b.pwn_count)} accounts · ${esc((b.data_classes || []).join(', '))}</div>
+      </div>`).join('');
+}
+
+function renderAccounts(data) {
+  const box = $('accountsBox');
+  const results = data.results || [];
+  if (!results.length) { box.className = 'empty'; box.textContent = 'No results.'; return; }
+  const found = results.filter(r => r.found);
+  const row = r => `<div class="account-row">
+      <span class="badge ${r.found ? 'ok' : 'info'}" style="min-width:74px;text-align:center">${r.found ? 'FOUND' : 'not found'}</span>
+      <div><div class="account-name">${esc(r.platform)}</div>
+      <div class="account-url"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a></div></div>
+    </div>`;
+  box.className = '';
+  box.innerHTML = `<p class="muted" style="margin:0 0 6px">Found on <strong>${found.length}</strong> of ${results.length} platforms for <strong>${esc(data.username || '')}</strong>.</p>`
+    + (found.length ? found.map(row).join('') : '<div class="empty">No match on these platforms.</div>');
+}
+
+function renderBreaches(items) {
+  const box = $('breachesBox');
+  if (!items?.length) {
+    box.className = 'empty';
+    box.innerHTML = '<b>No breach data</b>Set HIBP_API_KEY to enable breach lookups. For emails, results also show in the Email section.';
+    return;
+  }
+  box.className = '';
+  box.innerHTML = items.map(b => b.error
+    ? `<div class="muted">Error: ${esc(b.error)}</div>`
+    : `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong>${esc(b.name || b.title)}</strong> <span class="badge danger">${esc(b.breach_date)}</span>
+        <div class="muted">${esc(b.pwn_count)} accounts · ${esc((b.data_classes || []).join(', '))}</div>
+      </div>`).join('');
+}
+
+function renderHttp(items) {
+  const box = $('httpBox');
+  if (!items?.length) { box.className = 'empty'; box.textContent = 'No data.'; return; }
+  box.className = '';
+  box.innerHTML = '<table><thead><tr><th>Host</th><th>Status</th><th>Title</th><th>Tech</th></tr></thead><tbody>'
+    + items.map(h => `<tr><td>${esc(h.host)}</td><td>${esc(h.status ?? '-')}</td>
+        <td>${esc((h.title || '-').slice(0, 70))}</td>
+        <td>${esc((h.technologies || []).join(', ') || '-')}</td></tr>`).join('')
+    + '</tbody></table>';
+}
+
+function renderDns(d, email) {
+  const box = $('dnsBox');
+  let html = '';
+  if (d.dns) {
+    const subs = d.dns.subdomains || [];
+    html += `<p class="muted">${subs.length} subdomains</p>`;
+    if (subs.length) {
+      html += '<table><thead><tr><th>Subdomain</th><th>IPs</th></tr></thead><tbody>'
+        + subs.slice(0, 40).map(s => `<tr><td>${esc(s)}</td><td class="mono">${esc((d.dns.records?.[s] || []).join(', ') || '-')}</td></tr>`).join('')
+        + '</tbody></table>';
+    }
+  }
+  if (d.whois?.parsed) {
+    html += '<div style="margin:14px 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">WHOIS</div>';
+    for (const [k, v] of Object.entries(d.whois.parsed)) {
+      html += `<div style="font-size:13px"><strong>${esc(k)}:</strong> ${esc(v)}</div>`;
+    }
+  }
+  if (!html && email?.mail) {
+    const m = email.mail;
+    html = `<div class="kv"><div class="k">Domain</div><div>${esc(m.domain)}</div>
+      <div class="k">MX</div><div>${(m.mx || []).length} hosts</div>
+      <div class="k">SPF</div><div>${m.spf?.length ? 'present' : 'missing'}</div>
+      <div class="k">DMARC</div><div>${m.dmarc?.length ? 'present' : 'missing'}</div></div>`;
+  }
+  box.className = html ? '' : 'empty';
+  box.innerHTML = html || 'No data.';
+}
+
+function renderGeo(items) {
+  if (!items?.length) return;
+  initMap();
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const bounds = [];
+  for (const g of items) {
+    if (g.lat && g.lon) {
+      markers.push(L.circleMarker([g.lat, g.lon], {
+        radius: 7, color: '#38bdf8', weight: 2, fillColor: '#38bdf8', fillOpacity: .35
+      }).addTo(map).bindPopup(`<b>${esc(g.ip)}</b><br>${esc(g.city || '')}, ${esc(g.country || '')}<br>${esc(g.isp || '')}`));
+      bounds.push([g.lat, g.lon]);
+    }
+  }
+  if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 8 });
+}
+
+const ENGINE_GROUPS = [
+  { title: 'Normal web', note: '23 engines · open at once', items: [
+    { name: 'Google', mark: 'G', sub: 'largest index', url: 'https://www.google.com/search?q={q}' },
+    { name: 'Bing', mark: 'B', sub: 'Microsoft index', url: 'https://www.bing.com/search?q={q}' },
+    { name: 'Yahoo', mark: 'Y!', sub: 'Bing results', url: 'https://search.yahoo.com/search?p={q}' },
+    { name: 'DuckDuckGo', mark: 'D', sub: 'private search', url: 'https://duckduckgo.com/?q={q}' },
+    { name: 'Brave', mark: 'Br', sub: 'own index', url: 'https://search.brave.com/search?q={q}' },
+    { name: 'Yandex', mark: 'Ya', sub: 'east Europe', url: 'https://yandex.com/search/?text={q}' },
+    { name: 'Baidu', mark: '百', sub: 'China', url: 'https://www.baidu.com/s?wd={q}' },
+    { name: 'Naver', mark: 'Nv', sub: 'Korea', url: 'https://search.naver.com/search.naver?query={q}' },
+    { name: 'Seznam', mark: 'Sz', sub: 'Czech', url: 'https://search.seznam.cz/?q={q}' },
+    { name: 'Qwant', mark: 'Q', sub: 'EU, private', url: 'https://www.qwant.com/?q={q}' },
+    { name: 'Ecosia', mark: 'E', sub: 'Bing + trees', url: 'https://www.ecosia.org/search?q={q}' },
+    { name: 'Startpage', mark: 'S', sub: 'Google, no log', url: 'https://www.startpage.com/sp/search?query={q}' },
+    { name: 'Mojeek', mark: 'M', sub: 'own crawler', url: 'https://www.mojeek.com/search?q={q}' },
+    { name: 'Marginalia', mark: 'Mg', sub: 'non-commercial', url: 'https://search.marginalia.nu/search?query={q}' },
+    { name: 'SearXNG', mark: 'SX', sub: 'many engines at once', url: 'https://searx.be/search?q={q}' },
+    { name: 'Wiby', mark: 'W', sub: 'old small sites', url: 'https://wiby.me/?q={q}' },
+    { name: 'Stract', mark: 'St', sub: 'open index', url: 'https://stract.com/search?q={q}' },
+    { name: 'Kagi', mark: 'K', sub: 'paid, no ads', url: 'https://kagi.com/search?q={q}' },
+    { name: 'You.com', mark: 'Yo', sub: 'AI answers', url: 'https://you.com/search?q={q}' },
+    { name: 'Ask', mark: 'A', sub: 'questions', url: 'https://www.ask.com/web?q={q}' },
+    { name: 'Swisscows', mark: 'Sw', sub: 'Swiss, private', url: 'https://swisscows.com/web?query={q}' },
+    { name: 'MetaGer', mark: 'MG', sub: 'German meta', url: 'https://metager.org/meta/meta.ger3?eingabe={q}' },
+    { name: 'Yep', mark: 'Yp', sub: 'own index', url: 'https://yep.com/web?q={q}' },
+  ] },
+  { title: 'Devices, code, certificates and archives', note: '15 indexes', items: [
+    { name: 'Shodan', mark: 'Sh', sub: 'devices on the net', url: 'https://www.shodan.io/search?query={q}' },
+    { name: 'Censys', mark: 'Ce', sub: 'hosts and certificates', url: 'https://search.censys.io/search?resource=hosts&q={q}' },
+    { name: 'ZoomEye', mark: 'ZE', sub: 'hosts, China', url: 'https://www.zoomeye.org/searchResult?q={q}' },
+    { name: 'GreyNoise', mark: 'GN', sub: 'scanners on the net', url: 'https://viz.greynoise.io/query/?gnql={q}' },
+    { name: 'PublicWWW', mark: 'Pw', sub: 'page source text', url: 'https://publicwww.com/websites/{q}/' },
+    { name: 'crt.sh', mark: 'cr', sub: 'TLS certificates', url: 'https://crt.sh/?q={q}' },
+    { name: 'urlscan.io', mark: 'us', sub: 'public page scans', url: 'https://urlscan.io/search/#{q}' },
+    { name: 'Internet Archive', mark: 'IA', sub: 'saved pages', url: 'https://web.archive.org/web/*/{q}' },
+    { name: 'GitHub', mark: 'GH', sub: 'code and files', url: 'https://github.com/search?q={q}&type=code' },
+    { name: 'GitLab', mark: 'GL', sub: 'code and files', url: 'https://gitlab.com/search?search={q}' },
+    { name: 'Sourcegraph', mark: 'SG', sub: 'code in many repos', url: 'https://sourcegraph.com/search?q={q}' },
+    { name: 'grep.app', mark: 'ga', sub: 'code, fast', url: 'https://grep.app/search?q={q}' },
+    { name: 'Hacker News', mark: 'HN', sub: 'posts and comments', url: 'https://hn.algolia.com/?q={q}' },
+    { name: 'Reddit', mark: 'Rd', sub: 'posts and users', url: 'https://www.reddit.com/search/?q={q}' },
+    { name: 'Telegram', mark: 'Tg', sub: 'public channels', url: 'https://t.me/s/{q}' },
+  ] },
+  { title: 'Tor network — deep web', tor: true, note: '6 entries · 4 addresses from the engine itself', items: [
+    { name: 'Ahmia', mark: 'Ah', sub: 'filtered onion index, also normal web', url: 'https://ahmia.fi/search/?q={q}', src: 'https://ahmia.fi/' },
+    { name: 'Ahmia (onion)', mark: 'Ah', sub: 'same index, inside Tor', onion: 'juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion', src: 'https://ahmia.fi/' },
+    { name: 'DuckDuckGo (onion)', mark: 'D', sub: 'normal web, in private', onion: 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion', src: 'https://support.torproject.org/onionservices/onionservices-1/' },
+    { name: 'Torch', mark: 'To', sub: 'large index, no filter', url: 'https://torch.cx/', onion: 'torchsfe235y6d7wguqo6g4ucxqq7frrm5fpgkjssdhthsq4kjmmisid.onion', src: 'https://torch.cx/' },
+    { name: 'OnionLand Search', mark: 'OL', sub: 'Tor and I2P index', url: 'https://onionland.cc/', onion: '3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion', src: 'https://onionland.cc/' },
+    { name: 'Onion Search Engine', mark: 'OS', sub: 'normal web door, no onion listed', url: 'https://onionsearchengine.com/' },
+  ] },
+];
+const DORK_GROUPS = [
+  { label: 'Google — files and panels', base: 'https://www.google.com/search?q=', items: [
+    ['site:', 'site:{t}'],
+    ['admin panels', 'site:{t} inurl:admin'],
+    ['login pages', 'site:{t} inurl:login'],
+    ['PDF', 'site:{t} filetype:pdf'],
+    ['Excel', 'site:{t} filetype:xlsx'],
+    ['Word', 'site:{t} filetype:docx'],
+    ['directory list', 'site:{t} intitle:"index of"'],
+    ['backups', 'site:{t} inurl:backup'],
+    ['git folder', 'site:{t} inurl:.git'],
+    ['env files', 'site:{t} ext:env'],
+    ['phpinfo', 'site:{t} inurl:phpinfo.php'],
+    ['web.config', 'site:{t} inurl:web.config'],
+  ] },
+  { label: 'Google — leaks and keys', base: 'https://www.google.com/search?q=', items: [
+    ['api keys', '"{t}" api_key'],
+    ['passwords', '"{t}" password'],
+    ['private key', '"{t}" "BEGIN RSA PRIVATE KEY"'],
+    ['tokens', '"{t}" "access_token"'],
+    ['DB dumps', '"{t}" filetype:sql'],
+    ['Pastebin', 'site:pastebin.com "{t}"'],
+    ['Trello', 'site:trello.com "{t}"'],
+    ['Google Docs', 'site:docs.google.com "{t}"'],
+    ['GitHub', 'site:github.com "{t}"'],
+    ['email at domain', '"@{t}"'],
+    ['LinkedIn', 'site:linkedin.com "{t}"'],
+    ['CVs', 'site:{t} filetype:pdf cv'],
+  ] },
+  { label: 'Bing and Yandex', base: 'https://www.bing.com/search?q=', items: [
+    ['Bing: site', 'site:{t}'],
+    ['Bing: files', 'site:{t} filetype:pdf'],
+    ['Bing: subdomains', 'site:{t} -www'],
+  ] },
+  { label: 'Yandex', base: 'https://yandex.com/search/?text=', items: [
+    ['Yandex: site', 'site:{t}'],
+    ['Yandex: files', 'site:{t} mime:pdf'],
+    ['Yandex: admin', 'site:{t} inurl:admin'],
+  ] },
+  { label: 'GitHub code', base: 'https://github.com/search?type=code&q=', items: [
+    ['password', '"{t}" password'],
+    ['api key', '"{t}" api_key'],
+    ['env file', '"{t}" filename:.env'],
+    ['config', '"{t}" filename:config'],
+  ] },
+  { label: 'Ahmia — Tor index', base: 'https://ahmia.fi/search/?q=', items: [
+    ['all results', '"{t}"'],
+    ['site', 'site:{t}'],
+    ['documents', '"{t}" filetype:pdf'],
+  ] },
+];
+
+const ALL_ENGINES = ENGINE_GROUPS.flatMap(g => g.items);
+const PIN_KEY = 'ciberespai.pins';
+const TOR_CHECKED = '2026-12-09';  // date the Tor addresses were last checked
+
+function pins() {
+  try { return new Set(JSON.parse(localStorage.getItem(PIN_KEY) || '[]')); } catch (err) { return new Set(); }
+}
+
+function savePins(set) {
+  try { localStorage.setItem(PIN_KEY, JSON.stringify([...set])); } catch (err) { /* private mode */ }
+}
+
+function togglePin(name) {
+  const set = pins();
+  if (set.has(name)) set.delete(name); else set.add(name);
+  savePins(set);
+  renderEngines($('targetInput').value.trim());
+}
+
+function engineCard(e, q, pinned, tor) {
+  const title = `<span class="nm">${e.name}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
+  const body = `<span class="mark">${e.mark}</span><span class="txt">${title}<br><span class="sub">${e.sub}</span></span>`;
+  const open = e.url
+    ? `<a class="engine-link" href="${e.url.replace('{q}', q)}" target="_blank" rel="noopener">${body}</a>`
+    : `<span class="engine-link">${body}</span>`;
+  const meta = [];
+  if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener" title="Page where the engine publishes this address">official page</a>`);
+  if (tor) meta.push(`<span class="checked" title="Date this address was last checked">checked ${TOR_CHECKED}</span>`);
+  if (e.onion) meta.push(`<button class="copy" data-copy="${e.onion}" title="Copy the full .onion address">Copy .onion</button>`);
+  const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
+  return `<div class="engine${e.onion ? ' tor' : ''}">${open}${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}${star}</div>`;
+}
+
+function renderEngines(target) {
+  const q = encodeURIComponent(target || '');
+  const box = $('engineFilter');
+  const f = (box ? box.value : '').trim().toLowerCase();
+  const saved = pins();
+  const list = ENGINE_GROUPS.flatMap(g => g.items.map(e => ({ e, g })));
+  const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title}`.toLowerCase().includes(f);
+  const groups = [];
+  const pinned = list.filter(x => saved.has(x.e.name) && match(x));
+  if (pinned.length) groups.push({ title: 'Pinned', note: `${pinned.length} saved in this browser`, items: pinned });
+  ENGINE_GROUPS.forEach(g => {
+    const items = g.items.filter(e => match({ e, g })).map(e => ({ e, g }));
+    if (items.length) groups.push({ title: g.title, note: g.note, items });
+  });
+  $('engineGrid').innerHTML = groups.length
+    ? groups.map(g =>
+      `<div class="engine-head"><h4>${g.title}</h4><span class="count">${g.note}</span></div>
+       <div class="engine-grid">${g.items.map(x => engineCard(x.e, q, saved.has(x.e.name), !!x.g.tor)).join('')}</div>`).join('')
+    : `<p class="muted" style="margin:12px 0">No engine matches “${esc(f)}”.</p>`;
+  const count = $('engineCount');
+  if (count) count.textContent = list.filter(match).length + ' of ' + ALL_ENGINES.length + ' shown';
+}
+
+function renderDorks(target) {
+  const t = target || '';
+  $('dorkRow').innerHTML = DORK_GROUPS.map(g =>
+    `<div class="dork-group"><div class="lbl">${g.label}</div><div class="dork-row">`
+    + g.items.map(d => `<a class="dork" href="${g.base}${encodeURIComponent(d[1].replace('{t}', t))}" target="_blank" rel="noopener">${d[0]}</a>`).join('')
+    + `</div></div>`).join('');
+}
+
+function renderPanel(target) {
+  renderDorks(target);
+  renderEngines(target);
+}
+
+function copyOnion(btn) {
+  const text = btn.dataset.copy;
+  const ok = () => { btn.textContent = 'Copied'; btn.classList.add('ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  } else fallback();
+  function fallback() {
+    const a = document.createElement('textarea');
+    a.value = text; document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); ok(); } catch (err) { btn.textContent = text; }
+    a.remove();
+  }
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('.copy');
+  if (b) { ev.preventDefault(); ev.stopPropagation(); copyOnion(b); return; }
+  const p = ev.target.closest && ev.target.closest('.pin');
+  if (p) { ev.preventDefault(); ev.stopPropagation(); togglePin(p.dataset.pin); }
+});
+
+document.addEventListener('input', ev => {
+  if (ev.target && ev.target.id === 'engineFilter') renderEngines($('targetInput').value.trim());
+});
+
+document.addEventListener('keydown', ev => {
+  const tag = (ev.target && ev.target.tagName) || '';
+  if (ev.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+    const box = $('engineFilter');
+    if (box) { ev.preventDefault(); box.focus(); }
+  }
+});
+
+function stamp(ts) {
+  if (!ts || ts.length < 8) return esc(ts || '-');
+  return ts.slice(0, 4) + '-' + ts.slice(4, 6) + '-' + ts.slice(6, 8);
+}
+
+function renderSources(s) {
+  const boxes = ['waybackBox', 'rdapBox', 'internetdbBox', 'htBox', 'urlscanBox'];
+  if (!s) {
+    boxes.forEach(id => { const b = $(id); b.className = 'empty'; b.textContent = 'Run a domain scan with “More sources” on.'; });
+    return;
+  }
+  const empty = (id, msg) => { const b = $(id); b.className = 'empty'; b.textContent = msg; };
+
+  const w = s.wayback || {};
+  if (w.error) empty('waybackBox', 'Error: ' + w.error);
+  else if (!w.count) empty('waybackBox', 'No archived page.');
+  else {
+    const rows = (w.snapshots || []).slice(0, 8).map(x =>
+      `<tr><td class="mono">${stamp(x.timestamp)}</td><td class="mono"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></td><td>${esc(x.status || '-')}</td></tr>`).join('');
+    $('waybackBox').className = '';
+    $('waybackBox').innerHTML = `<p class="muted" style="margin:0 0 8px">${w.count} pages · first ${stamp(w.first)} · last ${stamp(w.last)}</p>
+      <table><thead><tr><th>Date</th><th>URL</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  const r = s.rdap || {};
+  if (r.error) empty('rdapBox', 'Error: ' + r.error);
+  else {
+    const ev = r.events || {};
+    $('rdapBox').className = '';
+    $('rdapBox').innerHTML = `<div class="kv">
+      <div class="k">Handle</div><div class="mono">${esc(r.handle || '-')}</div>
+      <div class="k">Registrar</div><div>${esc(r.registrar || '-')}</div>
+      <div class="k">Registered</div><div class="mono">${esc((ev.registration || '').slice(0, 10) || '-')}</div>
+      <div class="k">Expires</div><div class="mono">${esc((ev.expiration || '').slice(0, 10) || '-')}</div>
+      <div class="k">Status</div><div>${(r.status || []).map(x => `<span class="port">${esc(x)}</span>`).join('') || '-'}</div>
+      <div class="k">Nameservers</div><div class="mono">${(r.nameservers || []).join('<br>') || '-'}</div>
+    </div>`;
+  }
+
+  const db = s.internetdb || [];
+  if (!db.length) empty('internetdbBox', 'No IP data.');
+  else {
+    $('internetdbBox').className = '';
+    $('internetdbBox').innerHTML = db.map(x => x.error
+      ? `<div class="muted" style="padding:6px 0">${esc(x.ip)} — ${esc(x.error)}</div>`
+      : `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <strong class="mono">${esc(x.ip)}</strong>
+          <div style="margin-top:6px">${(x.ports || []).map(p => `<span class="port">${esc(p)}</span>`).join('') || '<span class="muted">No open ports listed.</span>'}</div>
+          ${(x.vulns || []).length ? `<div style="margin-top:6px">${x.vulns.map(v => `<span class="vuln">${esc(v)}</span>`).join('')}</div>` : ''}
+          ${(x.hostnames || []).length ? `<div class="muted mono" style="margin-top:6px">${esc(x.hostnames.join(', '))}</div>` : ''}
+        </div>`).join('');
+  }
+
+  const h = s.hackertarget || {};
+  if (h.error) empty('htBox', 'Error: ' + h.error);
+  else if (!h.count) empty('htBox', 'No names returned.');
+  else {
+    $('htBox').className = '';
+    $('htBox').innerHTML = `<table><thead><tr><th>Host</th><th>IP</th></tr></thead><tbody>`
+      + h.hosts.slice(0, 30).map(x => `<tr><td>${esc(x.host)}</td><td class="mono">${esc(x.ip)}</td></tr>`).join('')
+      + `</tbody></table>`;
+  }
+
+  const u = s.urlscan || {};
+  if (u.error) empty('urlscanBox', 'Error: ' + u.error);
+  else if (!u.count) empty('urlscanBox', 'No public scans.');
+  else {
+    $('urlscanBox').className = '';
+    $('urlscanBox').innerHTML = u.results.map(x => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <a href="${esc(x.result)}" target="_blank" rel="noopener">${esc(x.url || x.result)}</a>
+      <div class="muted mono">${esc((x.scan_date || '').slice(0, 10))}</div></div>`).join('');
+  }
+}
+
+function renderTimeline(data) {
+  const box = $('timelineBox');
+  const d = data.data || {};
+  const events = [];
+  const breaches = d.hibp || d.email?.breaches || [];
+  for (const b of breaches) {
+    if (b.breach_date) events.push({ date: b.breach_date, title: 'Breach: ' + (b.name || b.title), desc: (b.data_classes || []).join(', ') });
+  }
+  if (d.whois?.parsed) {
+    const c = d.whois.parsed['creation date'] || d.whois.parsed['created'];
+    if (c) events.push({ date: String(c).slice(0, 10), title: 'Domain created', desc: d.whois.parsed['registrar'] || '' });
+    const u = d.whois.parsed['updated date'] || d.whois.parsed['changed'];
+    if (u) events.push({ date: String(u).slice(0, 10), title: 'Domain updated', desc: '' });
+  }
+  if (d.dns?.subdomains?.length) {
+    events.push({ date: new Date().toISOString().slice(0, 10), title: 'DNS enumeration', desc: d.dns.subdomains.length + ' subdomains discovered' });
+  }
+  if (d.email) {
+    events.push({ date: new Date().toISOString().slice(0, 10), title: 'Email lookup', desc: d.email.email });
+  }
+  events.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!events.length) { box.innerHTML = '<div class="empty">No events yet.</div>'; return; }
+  box.innerHTML = events.map(e => `<div class="tl-item">
+      <div class="tl-date">${esc(e.date)}</div>
+      <div class="tl-title">${esc(e.title)}</div>
+      <div class="tl-desc">${esc(e.desc)}</div></div>`).join('');
+}
+
+/* ---------- export ---------- */
+function download(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+  toast('Saved ' + filename);
+}
+
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (e.key === '/' && tag !== 'input' && tag !== 'textarea') {
+    e.preventDefault();
+    $('targetInput').focus();
+  } else if (e.key === 'Enter' && e.target === $('targetInput')) {
+    $('scanBtn').click();
+  } else if (e.key === 'Escape') {
+    $('targetInput').blur();
+  }
+});
+$('exportJson').addEventListener('click', () => {
+  if (lastResult) download('ciberespai.json', JSON.stringify(lastResult, null, 2), 'application/json');
+});
+$('exportMd').addEventListener('click', () => {
+  if (!lastResult) return;
+  const d = lastResult.data || {};
+  let md = '# Ciberespai report: ' + lastResult.target + '\n\nType: ' + (lastResult.target_type || '') + '\n\nModules: ' + (lastResult.modules || []).join(', ') + '\n\n';
+  if (lastResult.risk_score != null) md += 'Risk score: ' + lastResult.risk_score + '/100\n\n';
+  if (d.email) {
+    const e = d.email, g = e.gravatar || {}, m = e.mail || {};
+    md += '## Email\n- Address: ' + e.email + '\n- Gravatar: ' + (g.exists ? 'yes' : 'no') + '\n- Mail provider: ' + (m.provider || 'unknown') + '\n';
+    md += '- SPF: ' + (m.spf?.length ? 'present' : 'missing') + '\n- DMARC: ' + (m.dmarc?.length ? 'present' : 'missing') + '\n\n';
+    md += '### MX\n' + (m.mx || []).map(r => '- ' + r.value).join('\n') + '\n\n';
+    if (e.breaches?.length) md += '### Breaches\n' + e.breaches.map(b => '- ' + (b.name || b.title) + ' ' + (b.breach_date || '')).join('\n') + '\n\n';
+  }
+  if (d.dns) md += '## Subdomains (' + (d.dns.subdomains?.length || 0) + ')\n' + (d.dns.subdomains || []).join('\n') + '\n\n';
+  if (d.http) md += '## HTTP\n' + d.http.map(h => '- ' + h.host + ' (' + h.status + ') ' + (h.technologies || []).join(', ')).join('\n') + '\n\n';
+  if (d.hibp) md += '## Breaches\n' + d.hibp.map(b => '- ' + (b.name || b.title) + ' ' + (b.breach_date || '')).join('\n') + '\n\n';
+  download('ciberespai.md', md, 'text/markdown');
+});
+$('exportCsv').addEventListener('click', () => {
+  if (!lastResult) return;
+  const d = lastResult.data || {};
+  let csv = '';
+  if (d.email) {
+    const m = d.email.mail || {};
+    csv += 'domain,provider,spf,dmarc,mx\n';
+    csv += `"${d.email.domain}","${m.provider || ''}","${m.spf?.length ? 'present' : 'missing'}","${m.dmarc?.length ? 'present' : 'missing'}","${(m.mx || []).map(r => r.value).join(';')}"\n`;
+  } else {
+    csv = 'host,status,technologies\n';
+    for (const h of (d.http || [])) csv += `"${h.host}",${h.status},"${(h.technologies || []).join(';')}"\n`;
+  }
+  download('ciberespai.csv', csv, 'text/csv');
+});
+
+loadHistory();renderPanel($('targetInput').value.trim());
+</script>
+</body>
+</html>

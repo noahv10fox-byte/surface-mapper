@@ -1,15 +1,18 @@
-# surface-mapper
+# Ciberespai
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Passive OSINT and attack-surface mapper for authorized reconnaissance.**
 
-surface-mapper collects publicly available information about a target domain or IP:
+Ciberespai collects publicly available information about a target:
 subdomains (certificate transparency + DNS brute force), DNS records, WHOIS,
-HTTP/HTTPS technology fingerprinting, and (optionally) Shodan and
-HaveIBeenPwned data. It performs **no exploitation and no active scanning**
-beyond normal DNS resolution and HTTP GETs.
+HTTP/HTTPS technology fingerprinting, email data (Gravatar, MX, SPF, DMARC),
+username checks, and (optionally) Shodan and HaveIBeenPwned data. It performs
+**no exploitation and no active scanning** beyond normal DNS resolution and
+HTTP GETs.
+
+The Python package keeps the old name `surface_mapper` for compatibility.
 
 ## Scope and authorization
 
@@ -57,6 +60,115 @@ surface-map scan example.com --i-own-it --modules dns,shodan,hibp
 surface-map selftest
 ```
 
+## Web panel
+
+Start the interactive panel:
+
+```shell
+pip install -e ".[web]"
+surface-map serve
+# open http://127.0.0.1:8765
+```
+
+The panel has these sections:
+
+| Section | What it shows |
+|---|---|
+| Overview | Risk score, target summary, counts and findings |
+| Email | Gravatar profile, MX/SPF/DMARC records and email breaches |
+| Registered Accounts | Username check on 8 platforms that hide missing profiles |
+| Breaches | HIBP breach data (needs `HIBP_API_KEY`) |
+| Open sources | Wayback, RDAP, Shodan InternetDB, HackerTarget, urlscan.io |
+| Search engines | 23 normal engines, 15 device/code/archive indexes, 6 Tor entries and 37 dork presets |
+| Network & Map | GeoIP map, HTTP probes, DNS and WHOIS |
+| Timeline | Chronological events (breaches, domain dates, scans) |
+| Export | JSON, Markdown and CSV downloads |
+
+All panel requests need the authorization checkbox. The panel uses the same
+passive modules as the CLI.
+
+### Search engines and the Tor network
+
+Every engine on the panel is a link. The panel sends nothing to it. It builds
+the query from the target and opens the engine in a new tab. Links work only if
+the target is a valid search term.
+
+The Tor group lists engines that index `.onion` sites. A `.onion` address opens
+only in Tor Browser. Use the copy button to take the address, then paste it in
+Tor Browser. A page in Tor can take 10 to 60 seconds to load.
+
+Only an address that the engine itself publishes is listed. Each Tor card has an
+“official page” link to the page that states the address, and the date the
+address was checked:
+
+| Engine | Address from | Checked |
+|---|---|---|
+| Ahmia | ahmia.fi | 9 December 2026 |
+| DuckDuckGo | Tor Project support page and DuckDuckGo help | 9 December 2026 |
+| Torch | torch.cx | 9 December 2026 |
+| OnionLand Search | onionland.cc | 9 December 2026 |
+
+Haystak, Deep Search, Onion Search and OnionSeek are not listed. No page of these
+engines confirms an address; only third-party link lists name them. A wrong
+address is worse than no address.
+
+Onion addresses are not stable. An engine can move its address, go offline or
+be copied by a fake site. Check the address against a second source, such as the
+official site of the engine, before you trust the results.
+Tor engines do not filter results. Illegal and harmful pages can appear. Use
+them only for lawful work.
+
+### Email search
+
+#### Username checks
+
+Only platforms that hide missing profiles are checked (GitHub, GitLab, Dev.to,
+Keybase, Hacker News, Steam, Bitbucket, Docker Hub). Sites that return the same
+page for every name are left out, so a match means a profile exists.
+
+#### Data flow
+
+Ciberespai keeps no database. Each lookup goes to a public service:
+
+| Lookup | Service |
+|---|---|
+| Subdomains | crt.sh |
+| Email profile | gravatar.com |
+| Breaches | haveibeenpwned.com (API key) |
+| IP location | ip-api.com |
+| Map tiles | openstreetmap.org |
+| DNS / WHOIS | public resolvers and registry servers |
+| HTTP probe | the target host |
+| Username checks | the public profile page of each listed platform |
+| Archive history | web.archive.org (CDX API) |
+| More subdomains | api.hackertarget.com |
+| Open ports | internetdb.shodan.io |
+| Registration | rdap.org |
+| Public scans | urlscan.io |
+
+Search history is stored only in your browser (localStorage).
+
+Type an email address as the target. Ciberespai then shows:
+
+- the public Gravatar profile (avatar, display name, linked accounts),
+- the mail records of the email domain (MX hosts, SPF, DMARC, provider),
+- HaveIBeenPwned breaches for that address, when `HIBP_API_KEY` is set.
+
+### Windows .exe
+
+Build a single-file launcher that starts the panel and opens the browser:
+
+```shell
+pip install -e ".[web]" pyinstaller
+pyinstaller --noconfirm --onefile --name Ciberespai \
+  --add-data "surface_mapper/web/static;surface_mapper/web/static" \
+  --collect-submodules uvicorn \
+  launcher.py
+```
+
+The file is written to `dist/Ciberespai.exe`. Double-click it. Close its
+window to stop the panel.
+
 ## Scope file example
 
 ```yaml
@@ -86,6 +198,12 @@ pip install -e ".[dev]"
 ruff check .
 pytest -q
 ```
+
+The tests run offline. Saved answers in `tests/fixtures/` stand in for the
+email, sources and username platforms, so CI never calls the live sites.
+
+CI runs `ruff` and `pytest` on Python 3.9 and 3.12 for every push and pull
+request. See `.github/workflows/ci.yml`.
 
 ## License
 

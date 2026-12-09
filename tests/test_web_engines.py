@@ -1,0 +1,92 @@
+"""Offline checks for the engine list in the web panel."""
+
+import re
+from pathlib import Path
+
+INDEX = Path(__file__).resolve().parents[1] / "surface_mapper" / "web" / "static" / "index.html"
+
+
+def _html() -> str:
+    return INDEX.read_text(encoding="utf-8")
+
+
+def _engine_block() -> str:
+    html = _html()
+    start = html.index("const ENGINE_GROUPS = [")
+    end = html.index("const DORK_GROUPS = [")
+    return html[start:end]
+
+
+def test_panel_html_exists():
+    assert INDEX.is_file()
+    assert "Ciberespai" in _html()
+
+
+def test_engine_groups_are_present():
+    assert "const ENGINE_GROUPS = [" in _html()
+    block = _engine_block()
+    for title in ("Normal web", "Devices, code, certificates and archives", "Tor network"):
+        assert title in block
+
+
+def test_engine_count_is_large():
+    engines = re.findall(r"\{ name: '", _engine_block())
+    assert len(engines) >= 44
+
+
+def test_every_group_has_a_link_or_an_onion():
+    for line in _engine_block().splitlines():
+        line = line.strip()
+        if line.startswith("{ name:"):
+            assert "url: 'https://" in line or "onion: '" in line, line
+
+
+def test_onion_addresses_have_56_chars():
+    onions = re.findall(r"onion: '([a-z2-7]+\.onion)'", _engine_block())
+    assert len(onions) >= 4
+    for addr in onions:
+        assert len(addr) == 56 + len(".onion"), addr
+        assert addr.endswith(".onion")
+
+
+def test_every_onion_has_an_official_page():
+    for line in _engine_block().splitlines():
+        line = line.strip()
+        if line.startswith("{ name:") and "onion: '" in line:
+            assert "src: 'https://" in line, line
+
+
+def test_unconfirmed_onions_are_not_listed():
+    block = _engine_block()
+    for addr in (
+        "haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid",
+        "search7tdrcvri22rieiwgi5g46qnwsesvnubqav2xakhezv4hjzkkad",
+        "adkjynq6cgcgzw75xptpakthkrrysihwuruv6gb632i4ovaqqbgtt7id",
+        "xmh57jrknzkhv6y3ls3ubitzfqnkrwxhopf5aygthi7d6rplyvk3noyd",
+    ):
+        assert addr not in block
+
+
+def test_tor_cards_show_the_check_date():
+    html = _html()
+    assert "const TOR_CHECKED = '2026-12-09';" in html
+    assert "checked ${TOR_CHECKED}" in html
+    assert "tor: true" in _engine_block()
+
+
+def test_engine_filter_and_pins_are_wired():
+    html = _html()
+    assert 'id="engineFilter"' in html
+    assert "function togglePin" in html
+    assert "new Set(" in html
+    assert "data-pin=" in html
+    assert "renderPanel(data.target)" in html
+    # the filter text is escaped before it goes into the page
+    assert "esc(f)" in html
+
+
+def test_dork_groups_use_encoded_placeholder():
+    html = _html()
+    assert "const DORK_GROUPS = [" in html
+    assert "function renderDorks" in html
+    assert "encodeURIComponent(d[1].replace('{t}', t))" in html
