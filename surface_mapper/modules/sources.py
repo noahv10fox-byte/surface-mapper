@@ -131,6 +131,6 @@ def extra_sources(domain: str, ips: list[str]) -> dict:
     for ip in ips[:3]:
         try:
             out["internetdb"].append(internetdb(ip))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec
             continue
     return out

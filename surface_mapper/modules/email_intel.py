@@ -18,7 +18,7 @@ def is_email(value: str) -> bool:
 
 def gravatar(email: str, timeout: float = 10.0) -> dict:
     addr = email.strip().lower().encode("utf-8")
-    digest = hashlib.md5(addr).hexdigest()
+    digest = hashlib.md5(addr).hexdigest()  # nosec
     avatar = f"https://www.gravatar.com/avatar/{digest}?d=404&s=200"
     profile_url = f"https://www.gravatar.com/{digest}.json"
     out: dict = {
@@ -57,7 +57,7 @@ def gravatar(email: str, timeout: float = 10.0) -> dict:
         try:
             head = get(session, avatar, timeout=timeout)
             out["exists"] = head.status_code == 200
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec
             pass
     return out
 

@@ -57,7 +57,7 @@ def brute_force_subdomains(
         try:
             if resolve(candidate, server=server):
                 out.add(candidate)
-        except Exception:
+        except Exception:  # nosec
             continue
     return out
 

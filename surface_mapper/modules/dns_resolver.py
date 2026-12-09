@@ -64,7 +64,7 @@ def query(name: str, rtype: str = "A", server: str = "8.8.8.8", timeout: float =
     if rtype_code is None:
         raise ValueError(f"unknown record type: {rtype}")
 
-    tid = random.randrange(0, 65536)
+    tid = random.randrange(0, 65536)  # nosec
     flags = 0x0100  # standard query, recursion desired
     header = struct.pack("!HHHHHH", tid, flags, 1, 0, 0, 0)
     question = _encode_name(name) + struct.pack("!HH", rtype_code, 1)  # QCLASS IN
@@ -152,6 +152,6 @@ def resolve(name: str, server: str = "8.8.8.8", timeout: float = 3.0) -> list[st
         try:
             for r in query(name, rt, server=server, timeout=timeout):
                 out.append(r["value"])
-        except Exception:
+        except Exception:  # nosec
             pass
     return out

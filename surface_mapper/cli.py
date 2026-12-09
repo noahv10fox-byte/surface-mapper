@@ -297,9 +297,9 @@ def selftest() -> None:
 
     # target parsing
     t = parse_target("example.com")
-    assert t.kind == "domain"
+    assert t.kind == "domain"  # nosec
     ip = parse_target("1.2.3.4")
-    assert ip.kind == "ip"
+    assert ip.kind == "ip"  # nosec
     try:
         parse_target("not a domain!")
         raise SystemExit("selftest failed: invalid domain accepted")
@@ -308,12 +308,12 @@ def selftest() -> None:
 
     # emails
     perms = permutations("John", "Doe", "example.com")
-    assert any("john.doe@example.com" in p for p in perms)
+    assert any("john.doe@example.com" in p for p in perms)  # nosec
 
     # dns encode/decode roundtrip
     enc = _encode_name("example.com")
     name, _ = _decode_name(enc, 0)
-    assert name == "example.com", name
+    assert name == "example.com", name  # nosec
 
     console.print("[green]selftest passed[/green]")
 

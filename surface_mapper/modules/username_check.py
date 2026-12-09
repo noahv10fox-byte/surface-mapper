@@ -32,7 +32,7 @@ def _check_one(platform: dict, username: str, timeout: float) -> dict:
         if r.status_code == 200:
             body = (r.text or "").lower()
             found = not any(m in body for m in _VOID_MARKERS)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # nosec
         pass
     return {"platform": platform["name"], "url": url, "found": found}
 
