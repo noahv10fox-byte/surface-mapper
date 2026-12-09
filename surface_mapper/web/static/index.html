@@ -688,7 +688,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
     <div class="section" id="sec-engines">
       <div class="card">
         <h3>Search engines</h3>
-        <p class="muted" style="margin-top:0">30 normal engines, 20 indexes for devices, code and certificates, and 6 Tor entries. Click an engine to open it with the target. Press <kbd>/</kbd> to filter, and <kbd>★</kbd> to pin the engines you use most.</p>
+        <p class="muted" style="margin-top:0">30 normal engines, 20 indexes for devices, code and certificates, 6 leak engines, and 6 Tor entries. Click an engine to open it with the target. Press <kbd>/</kbd> to filter, and <kbd>★</kbd> to pin the engines you use most.</p>
         <div class="engine-tools">
           <input id="engineFilter" type="search" placeholder="Filter engines, for example: tor, code, maps" autocomplete="off">
           <span class="muted" id="engineCount"></span>
@@ -1370,6 +1370,14 @@ const ENGINE_GROUPS = [
     { name: 'FOFA', mark: 'Ff', sub: 'hosts, China', url: 'https://fofa.info/result?qbase64={q}' },
     { name: 'BinaryEdge', mark: 'BE', sub: 'internet scan', url: 'https://app.binaryedge.io/services/query?query={q}' },
     { name: 'FullHunt', mark: 'FH', sub: 'attack surface', url: 'https://fullhunt.io/search?q={q}' },
+  ] },
+  { title: 'Leaks, breaches and data', note: '{n} leak engines', items: [
+    { name: 'DeHashed', mark: 'De', sub: 'breached data search', url: 'https://dehashed.com/' },
+    { name: 'LeakCheck', mark: 'LC', sub: 'breach lookup', url: 'https://leakcheck.io/' },
+    { name: 'Have I Been Ransomed', mark: 'HIBP', sub: 'breach lookup', url: 'https://haveibeenpwned.com/' },
+    { name: 'Snusbase', mark: 'Sn', sub: 'database leaks', url: 'https://snusbase.com/' },
+    { name: 'IntelX', mark: 'Ix', sub: 'leaks and archives', url: 'https://intelx.io/' },
+    { name: 'BreachDirectory', mark: 'BD', sub: 'breach directory', url: 'https://breachdirectory.org/' },
   ] },
   { title: 'Tor network — deep web', tor: true, note: '{n} entries · {o} addresses from the engine itself', items: [
     { name: 'Ahmia', mark: 'Ah', sub: 'filtered onion index, also normal web', url: 'https://ahmia.fi/search/?q={q}', src: 'https://ahmia.fi/' },

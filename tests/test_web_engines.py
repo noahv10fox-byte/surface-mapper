@@ -25,7 +25,7 @@ def test_panel_html_exists():
 def test_engine_groups_are_present():
     assert "const ENGINE_GROUPS = [" in _html()
     block = _engine_block()
-    for title in ("Normal web", "Devices, code, certificates and archives", "Tor network"):
+    for title in ("Normal web", "Devices, code, certificates and archives", "Leaks, breaches and data", "Tor network"):
         assert title in block
 
 

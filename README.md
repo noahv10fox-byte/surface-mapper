@@ -79,7 +79,7 @@ The panel has these sections:
 | Registered Accounts | Username check on 8 platforms that hide missing profiles |
 | Breaches | HIBP breach data (needs `HIBP_API_KEY`) |
 | Open sources | Wayback, RDAP, Shodan InternetDB, HackerTarget, urlscan.io |
-| Search engines | 30 normal engines, 20 device/code/archive indexes, 6 Tor entries and 37 dork presets |
+| Search engines | 30 normal engines, 20 device/code/archive indexes, 6 leak engines, 6 Tor entries and 37 dork presets |
 | Network & Map | GeoIP map, HTTP probes, DNS and WHOIS |
 | Timeline | Chronological events (breaches, domain dates, scans) |
 | Export | JSON, Markdown and CSV downloads |
