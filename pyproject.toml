@@ -29,6 +29,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.27"]
 dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4"]
 
 [project.urls]
@@ -44,7 +45,7 @@ where = ["."]
 include = ["surface_mapper*"]
 
 [tool.setuptools.package-data]
-surface_mapper = ["py.typed", "data/*.txt"]
+surface_mapper = ["py.typed", "data/*.txt", "web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

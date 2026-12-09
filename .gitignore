@@ -1,6 +1,7 @@
 # Build artifacts
 build/
 dist/
+*.spec
 *.egg-info/
 *.egg
 

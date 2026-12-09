@@ -96,7 +96,7 @@ def test_panel_simplifications_are_wired():
     assert "replace('{o}', onionCount)" in html
     assert "x.e.onion || ''" in html
     assert "x.e.src || ''" in html
-    assert "setTimeout(() => { btn.textContent = 'Copy .onion'" in html
+    assert "setTimeout(() => { btn.textContent = label" in html
     assert "saved.size ? '' : 'none'" in html
     # pinned engines are not duplicated in their original group
     assert "!saved.has(e.name)" in html
@@ -112,3 +112,29 @@ def test_dork_groups_use_encoded_placeholder():
     assert "const DORK_GROUPS = [" in html
     assert "function renderDorks" in html
     assert "encodeURIComponent(d[1].replace('{t}', t))" in html
+
+
+
+def test_sort_reset_and_copy_link_are_behavioral():
+    html = _html()
+    # sort control
+    assert 'id="engineSort"' in html
+    assert '<option value="default">Default order</option>' in html
+    assert '<option value="az">A to Z</option>' in html
+    assert '<option value="za">Z to A</option>' in html
+    assert "const sortBox = $('engineSort');" in html
+    assert "const sorted = arr => sort === 'az'" in html
+    assert "sort === 'za'" in html
+    # reset control clears the filter and re-renders
+    assert 'id="resetFilters"' in html
+    assert "closest('.reset-filters')" in html
+    assert "if (box) box.value = '';" in html
+    assert "renderPanel($('targetInput').value.trim())" in html
+    # copy link button on engines with a url
+    assert "Copy link</button>" in html
+    assert "data-copy=\"${esc(e.url.replace('{q}', q))}\"" in html
+    # copy all .onion addresses button
+    assert 'id="copyAllOnions"' in html
+    assert 'Copy all .onion' in html
+    assert "function copyAllOnions()" in html
+    assert "ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion)" in html

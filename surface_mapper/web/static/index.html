@@ -279,11 +279,22 @@ a:hover { text-decoration: underline; }
 .engine-tools .clear-pins { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
   background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
 .engine-tools .clear-pins:hover { border-color: var(--accent2); color: var(--text); }
+.engine-tools .open-all { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools .open-all:hover { border-color: var(--accent); color: var(--text); }
+.engine-tools select { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools select:focus { outline: none; border-color: var(--accent); }
+.engine-tools .reset-filters { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools .reset-filters:hover { border-color: var(--accent); color: var(--text); }
+.engine-tools .copy-all { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(6,10,18,.4); color: var(--muted); font-size: 11px; cursor: pointer; }
+.engine-tools .copy-all:hover { border-color: var(--accent); color: var(--text); }
 kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 11px; }
 .engine.tor { border-style: dashed; }
 .engine { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
 .engine:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-.engine-grid { animation: fade .22s ease; }
 .engine .pin { transition: transform .15s ease, color .15s ease; }
 .engine .pin:active { transform: scale(.85); }
 .engine .pin.on { animation: pop .3s ease; }
@@ -298,7 +309,7 @@ kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); fon
 }
 .engine .tag { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 5px; letter-spacing: .06em;
   background: rgba(139,92,246,.18); color: var(--accent2); vertical-align: middle; }
-.copy { margin-top: 5px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
+.copy { margin-top: 0; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
   background: rgba(6,10,18,.5); color: var(--muted); font-size: 11px; cursor: pointer; }
 .copy:hover { border-color: var(--accent2); color: var(--text); }
 .copy.ok { color: var(--accent2); border-color: var(--accent2); }
@@ -334,9 +345,175 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
   .main { padding: 18px 16px 60px; }
   .two { grid-template-columns: 1fr; }
 }
+.splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background:
+    radial-gradient(900px 500px at 50% 30%, rgba(139, 92, 246, .22), transparent 60%),
+    radial-gradient(800px 450px at 20% 80%, rgba(56, 189, 248, .18), transparent 55%),
+    #060a12;
+  display: grid; place-items: center;
+  transition: opacity .6s ease, transform .6s ease;
+}
+.splash.hide { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.splash-inner { text-align: center; position: relative; width: min(420px, 90vw); perspective: 600px; }
+.splash-logo {
+  width: 96px; height: 96px; margin: 0 auto 22px; position: relative;
+  border-radius: 28px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  transform-style: preserve-3d; transition: transform .15s ease;
+  box-shadow: 0 12px 40px rgba(56, 189, 248, .45), 0 0 0 1px rgba(255,255,255,.08);
+  animation: splashPulse 2s ease-in-out infinite;
+}
+.splash-logo svg { width: 52px; height: 52px; stroke: #04121f; }
+.splash-radar {
+  position: absolute; inset: -18px; border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, .35);
+  animation: splashRadar 2.4s ease-out infinite;
+}
+.splash-radar:nth-child(2) { animation-delay: .8s; }
+.splash-radar:nth-child(3) { animation-delay: 1.6s; }
+@keyframes splashRadar {
+  0% { transform: scale(.6); opacity: .9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes splashPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 40px rgba(56, 189, 248, .45); }
+  50% { transform: scale(1.04); box-shadow: 0 16px 50px rgba(139, 92, 246, .55); }
+}
+.splash-title {
+  font-size: 34px; font-weight: 800; letter-spacing: -.6px; margin: 0;
+  background: linear-gradient(90deg, #fff 10%, #9fd8ff 55%, #c4b5fd 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.splash-sub { color: var(--muted); font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; margin: 6px 0 28px; }
+.splash-bar {
+  height: 6px; border-radius: 999px; background: rgba(120, 160, 220, .12);
+  overflow: hidden; position: relative;
+}
+.splash-bar i {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 999px; transition: width .3s ease;
+  box-shadow: 0 0 12px rgba(56, 189, 248, .6);
+}
+.splash-bar i::after {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 40px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5));
+  animation: splashShine 1.2s infinite;
+}
+@keyframes splashShine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.splash-status { margin-top: 14px; font-size: 12px; color: var(--muted); min-height: 16px; font-family: ui-monospace, Consolas, monospace; }
+.splash-dots { display: inline-block; width: 18px; text-align: left; }
+.splash-hint { margin-top: 22px; font-size: 11px; color: var(--muted); opacity: .6; }
+.splash-grid {
+  position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image:
+    linear-gradient(rgba(120,160,220,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,160,220,.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 20%, transparent 70%);
+}
+.splash-particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.splash-particle {
+  position: absolute; width: 2px; height: 2px; border-radius: 50%;
+  background: var(--accent); opacity: 0;
+  animation: splashParticle 4s linear infinite;
+}
+@keyframes splashParticle {
+  0% { opacity: 0; transform: translateY(0) translateX(0); }
+  10% { opacity: .8; }
+  90% { opacity: .4; }
+  100% { opacity: 0; transform: translateY(-120px) translateX(30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash * { animation: none !important; transition: none !important; }
+}
+.cmdk-overlay {
+  position: fixed; inset: 0; z-index: 9998; background: rgba(4, 8, 16, .62); backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center; padding-top: 12vh;
+}
+.cmdk-overlay.on { display: flex; animation: fade .18s ease; }
+.cmdk {
+  width: min(640px, 92vw); max-height: 70vh; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(22, 32, 52, .96), rgba(12, 18, 30, .98));
+  border: 1px solid var(--border-strong); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55);
+}
+.cmdk input {
+  width: 100%; padding: 16px 18px; border: 0; background: transparent; color: var(--text);
+  font-size: 15px; outline: none; border-bottom: 1px solid var(--border);
+}
+.cmdk input::placeholder { color: #64748b; }
+.cmdk-list { overflow: auto; padding: 6px; max-height: 58vh; }
+.cmdk-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; color: var(--text);
+}
+.cmdk-item:hover, .cmdk-item.sel { background: rgba(56, 189, 248, .14); }
+.cmdk-item .ico { width: 22px; text-align: center; color: var(--accent); }
+.cmdk-item .sub { font-size: 11px; color: var(--muted); margin-left: auto; }
+.cmdk-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.cmdk-foot {
+  display: flex; gap: 14px; padding: 8px 12px; border-top: 1px solid var(--border);
+  font-size: 10px; color: var(--muted);
+}
+.cmdk-foot kbd { font-size: 10px; }
+.shortcuts-overlay {
+  position: fixed; inset: 0; z-index: 9998; background: rgba(4, 8, 16, .62); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+}
+.shortcuts-overlay.on { display: flex; animation: fade .18s ease; }
+.shortcuts { width: min(520px, 92vw); background: linear-gradient(180deg, rgba(22,32,52,.96), rgba(12,18,30,.98));
+  border: 1px solid var(--border-strong); border-radius: 14px; padding: 20px 22px; }
+.shortcuts h3 { margin: 0 0 12px; font-size: 16px; }
+.shortcuts .row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.shortcuts .row:last-child { border-bottom: 0; }
+.shortcuts .keys { display: flex; gap: 4px; }
+.shortcuts .keys kbd { font-size: 11px; }
+.engine .glow {
+  position: absolute; inset: 0; border-radius: 11px; pointer-events: none; opacity: 0;
+  background: radial-gradient(220px 140px at var(--mx,50%) var(--my,50%), rgba(56,189,248,.2), transparent 60%);
+  transition: opacity .2s;
+}
+.engine:hover .glow { opacity: 1; }
+.engine-grid .engine { animation: cardIn .35s ease both; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.topbar .hint { font-size: 11px; color: var(--muted); }
+.topbar .hint kbd { font-size: 10px; }
+.topbar .hint-btn { border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 10px; padding: 1px 6px; border-radius: 6px; cursor: pointer; }
+.topbar .hint-btn:hover { border-color: var(--accent); color: var(--text); }
+@media (prefers-reduced-motion: reduce) {
+  .engine .glow { display: none; }
+  .engine-grid .engine { animation: none !important; }
+}
 </style>
 </head>
 <body>
+<div class="splash" id="splash">
+  <div class="splash-grid"></div>
+  <div class="splash-particles" id="splashParticles"></div>
+  <div class="splash-inner">
+    <div style="position:relative;display:inline-block">
+      <div class="splash-radar"></div>
+      <div class="splash-radar"></div>
+      <div class="splash-radar"></div>
+      <div class="splash-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z"/>
+          <circle cx="12" cy="11" r="3"/><path d="M12 14v3"/>
+        </svg>
+      </div>
+    </div>
+    <h1 class="splash-title">Ciberespai</h1>
+    <div class="splash-sub">OSINT panel · loading</div>
+    <div class="splash-bar"><i id="splashProgress"></i></div>
+    <div class="splash-status" id="splashStatus">Starting…<span class="splash-dots" id="splashDots"></span></div>
+    <div class="splash-hint">Click anywhere to skip</div>
+  </div>
+</div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
@@ -377,6 +554,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
     <div class="topbar">
       <div class="pill"><span class="dot" id="stateDot"></span><span id="stateText">Ready</span></div>
       <button class="pill" id="sourcesBtn" title="Show where each lookup goes">Public sources · <b>view list</b></button>
+      <span class="hint">Press <kbd>?</kbd> for shortcuts <button class="hint-btn" id="shortcutsBtn" type="button">?</button></span>
     </div>
 
     <div class="hero">
@@ -507,11 +685,19 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
     <div class="section" id="sec-engines">
       <div class="card">
         <h3>Search engines</h3>
-        <p class="muted" style="margin-top:0">23 normal engines, 15 indexes for devices, code and certificates, and 6 Tor entries. Click an engine to open it with the target. Press <kbd>/</kbd> to filter, and <kbd>★</kbd> to pin the engines you use most.</p>
+        <p class="muted" style="margin-top:0">30 normal engines, 20 indexes for devices, code and certificates, and 6 Tor entries. Click an engine to open it with the target. Press <kbd>/</kbd> to filter, and <kbd>★</kbd> to pin the engines you use most.</p>
         <div class="engine-tools">
           <input id="engineFilter" type="search" placeholder="Filter engines, for example: tor, code, maps" autocomplete="off">
           <span class="muted" id="engineCount"></span>
+          <select id="engineSort" title="Sort engines">
+            <option value="default">Default order</option>
+            <option value="az">A to Z</option>
+            <option value="za">Z to A</option>
+          </select>
+          <button class="reset-filters" type="button" id="resetFilters" title="Clear the engine filter">Reset</button>
+          <button class="open-all" type="button" title="Open all shown engines with the target">Open all</button>
           <button class="clear-pins" type="button" title="Remove all pinned engines">Clear pins</button>
+          <button class="copy-all" type="button" id="copyAllOnions" title="Copy all .onion addresses from the list">Copy all .onion</button>
         </div>
         <div id="engineGrid"></div>
       </div>
@@ -577,9 +763,189 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
   </main>
 </div>
 <div class="toast" id="toast"></div>
+<div class="cmdk-overlay" id="cmdkOverlay">
+  <div class="cmdk">
+    <input id="cmdkInput" type="search" placeholder="Search engines, dorks, sections…" autocomplete="off">
+    <div class="cmdk-list" id="cmdkList"></div>
+    <div class="cmdk-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+  </div>
+</div>
+<div class="shortcuts-overlay" id="shortcutsOverlay">
+  <div class="shortcuts">
+    <h3>Keyboard shortcuts</h3>
+    <div class="row"><span>Command palette</span><div class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></div></div>
+    <div class="row"><span>Focus search box</span><div class="keys"><kbd>/</kbd></div></div>
+    <div class="row"><span>Filter engines</span><div class="keys"><kbd>Ctrl</kbd><kbd>F</kbd></div></div>
+    <div class="row"><span>Open engine section</span><div class="keys"><kbd>G</kbd><kbd>E</kbd></div></div>
+    <div class="row"><span>Open network section</span><div class="keys"><kbd>G</kbd><kbd>N</kbd></div></div>
+    <div class="row"><span>Show this help</span><div class="keys"><kbd>?</kbd></div></div>
+    <div class="row"><span>Close overlays</span><div class="keys"><kbd>Esc</kbd></div></div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+/* ---------- splash ---------- */
+(function () {
+  const splash = document.getElementById('splash');
+  const bar = document.getElementById('splashProgress');
+  const status = document.getElementById('splashStatus');
+  const dots = document.getElementById('splashDots');
+  if (!splash) return;
+  const steps = [
+    'Loading modules…',
+    'Wiring engines…',
+    'Preparing map tiles…',
+    'Reading saved pins…',
+    'Ready.',
+  ];
+  const particles = document.getElementById('splashParticles');
+  if (particles) {
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('span');
+      p.className = 'splash-particle';
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.top = (Math.random() * 100) + '%';
+      p.style.animationDelay = (Math.random() * 4) + 's';
+      p.style.animationDuration = (3 + Math.random() * 3) + 's';
+      particles.appendChild(p);
+    }
+  }
+  let progress = 0;
+  let stepIdx = 0;
+  const started = Date.now();
+  const minShow = 1400;
+  function tick() {
+    progress = Math.min(100, progress + (2 + Math.random() * 4));
+    if (bar) bar.style.width = progress + '%';
+    if (stepIdx < steps.length - 1 && progress > (stepIdx + 1) * 20) {
+      stepIdx++;
+      if (status) status.firstChild.nodeValue = steps[stepIdx] + ' ';
+    }
+    if (progress < 100) {
+      setTimeout(tick, 60 + Math.random() * 80);
+    } else {
+      const wait = Math.max(0, minShow - (Date.now() - started));
+      setTimeout(hide, wait);
+    }
+  }
+  function hide() {
+    splash.classList.add('hide');
+    setTimeout(() => { splash.remove(); }, 700);
+  }
+  splash.addEventListener('click', hide);
+  const logo = splash.querySelector('.splash-logo');
+  splash.addEventListener('mousemove', (e) => {
+    if (!logo) return;
+    const r = splash.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    logo.style.transform = 'rotateX(' + (-y * 12) + 'deg) rotateY(' + (x * 12) + 'deg)';
+    const grid = splash.querySelector('.splash-grid');
+    if (grid) grid.style.transform = 'translate(' + (x * -12) + 'px,' + (y * -12) + 'px)';
+  });
+  splash.addEventListener('mouseleave', () => {
+    if (logo) logo.style.transform = '';
+  });
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { hide(); document.removeEventListener('keydown', onKey); }
+  });
+  let dotsN = 0;
+  setInterval(() => {
+    if (!dots) return;
+    dotsN = (dotsN + 1) % 4;
+    dots.textContent = '.'.repeat(dotsN);
+  }, 350);
+  setTimeout(tick, 80);
+})();
+
+/* ---------- command palette ---------- */
+(function () {
+  const overlay = document.getElementById('cmdkOverlay');
+  const input = document.getElementById('cmdkInput');
+  const list = document.getElementById('cmdkList');
+  if (!overlay || !input || !list) return;
+  let sel = 0;
+  let items = [];
+  function build() {
+    items = [];
+    document.querySelectorAll('.nav button').forEach(b => {
+      items.push({ type: 'section', label: b.textContent.trim(), sub: 'section', run: () => activateSection(b.dataset.section) });
+    });
+    if (typeof ALL_ENGINES !== 'undefined') {
+      ALL_ENGINES.forEach(e => {
+        items.push({ type: 'engine', label: e.name, sub: e.sub, run: () => {
+          const target = ($('targetInput') && $('targetInput').value.trim()) || '';
+          const q = encodeURIComponent(target);
+          if (e.url) window.open(e.url.replace('{q}', q), '_blank', 'noopener');
+          else if (e.onion) { navigator.clipboard && navigator.clipboard.writeText(e.onion); toast && toast('Copied ' + e.onion); }
+        } });
+      });
+    }
+    if (typeof DORK_GROUPS !== 'undefined') {
+      DORK_GROUPS.forEach(g => g.items.forEach(d => {
+        items.push({ type: 'dork', label: d[0], sub: g.label, run: () => {
+          const t = ($('targetInput') && $('targetInput').value.trim()) || '';
+          window.open(g.base + encodeURIComponent(d[1].replace('{t}', t)), '_blank', 'noopener');
+        } });
+      }));
+    }
+  }
+  function render(q) {
+    const needle = (q || '').toLowerCase().trim();
+    const filtered = needle ? items.filter(i => (i.label + ' ' + i.sub).toLowerCase().includes(needle)) : items.slice(0, 40);
+    if (!filtered.length) { list.innerHTML = '<div class="cmdk-empty">No match.</div>'; return; }
+    list.innerHTML = filtered.map((it, i) =>
+      `<div class="cmdk-item${i === sel ? ' sel' : ''}" data-i="${i}">
+         <span class="ico">${it.type === 'section' ? '§' : it.type === 'engine' ? '↗' : '⌘'}</span>
+         <span>${esc(it.label)}</span>
+         <span class="sub">${esc(it.sub)}</span>
+       </div>`).join('');
+    list.querySelectorAll('.cmdk-item').forEach(el => {
+      el.addEventListener('click', () => { const i = Number(el.dataset.i); run(filtered[i]); });
+    });
+    list._filtered = filtered;
+  }
+  function run(it) { if (!it) return; close(); it.run(); }
+  function open() { build(); sel = 0; overlay.classList.add('on'); input.value = ''; input.focus(); render(''); }
+  function close() { overlay.classList.remove('on'); }
+  input.addEventListener('input', () => { sel = 0; render(input.value); });
+  input.addEventListener('keydown', (e) => {
+    const f = list._filtered || [];
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % Math.max(1, f.length); render(input.value); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + f.length) % Math.max(1, f.length); render(input.value); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(f[sel]); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  window.__cmdk = { open, close };
+})();
+
+/* ---------- engine glow ---------- */
+(function () {
+  document.addEventListener('mousemove', (e) => {
+    document.querySelectorAll('.engine').forEach(card => {
+      const r = card.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      card.style.setProperty('--mx', x + '%');
+      card.style.setProperty('--my', y + '%');
+    });
+  });
+})();
+
+/* ---------- shortcuts ---------- */
+(function () {
+  const overlay = document.getElementById('shortcutsOverlay');
+  if (!overlay) return;
+  function open() { overlay.classList.add('on'); }
+  function close() { overlay.classList.remove('on'); }
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  const btn = document.getElementById('shortcutsBtn');
+  if (btn) btn.addEventListener('click', open);
+  window.__shortcuts = { open, close };
+})();
+
 let lastResult = null;
 let map = null;
 let markers = [];
@@ -971,6 +1337,13 @@ const ENGINE_GROUPS = [
     { name: 'Swisscows', mark: 'Sw', sub: 'Swiss, private', url: 'https://swisscows.com/web?query={q}' },
     { name: 'MetaGer', mark: 'MG', sub: 'German meta', url: 'https://metager.org/meta/meta.ger3?eingabe={q}' },
     { name: 'Yep', mark: 'Yp', sub: 'own index', url: 'https://yep.com/web?q={q}' },
+    { name: 'WolframAlpha', mark: 'WA', sub: 'facts and math', url: 'https://www.wolframalpha.com/input?i={q}' },
+    { name: 'Perplexity', mark: 'Px', sub: 'AI answers', url: 'https://www.perplexity.ai/search?q={q}' },
+    { name: 'Phind', mark: 'Ph', sub: 'dev answers', url: 'https://www.phind.com/search?q={q}' },
+    { name: 'Exa', mark: 'Ex', sub: 'neural search', url: 'https://exa.ai/search?q={q}' },
+    { name: 'Google Scholar', mark: 'GS', sub: 'papers', url: 'https://scholar.google.com/scholar?q={q}' },
+    { name: 'Bing News', mark: 'BN', sub: 'news index', url: 'https://www.bing.com/news/search?q={q}' },
+    { name: 'DuckDuckGo Images', mark: 'DI', sub: 'image search', url: 'https://duckduckgo.com/?q={q}&iax=images&ia=images' },
   ] },
   { title: 'Devices, code, certificates and archives', note: '{n} indexes', items: [
     { name: 'Shodan', mark: 'Sh', sub: 'devices on the net', url: 'https://www.shodan.io/search?query={q}' },
@@ -988,6 +1361,11 @@ const ENGINE_GROUPS = [
     { name: 'Hacker News', mark: 'HN', sub: 'posts and comments', url: 'https://hn.algolia.com/?q={q}' },
     { name: 'Reddit', mark: 'Rd', sub: 'posts and users', url: 'https://www.reddit.com/search/?q={q}' },
     { name: 'Telegram', mark: 'Tg', sub: 'public channels', url: 'https://t.me/s/{q}' },
+    { name: 'VirusTotal', mark: 'VT', sub: 'files and URLs', url: 'https://www.virustotal.com/gui/search/{q}' },
+    { name: 'SecurityTrails', mark: 'ST', sub: 'DNS history', url: 'https://securitytrails.com/domain/{q}' },
+    { name: 'FOFA', mark: 'Ff', sub: 'hosts, China', url: 'https://fofa.info/result?qbase64={q}' },
+    { name: 'BinaryEdge', mark: 'BE', sub: 'internet scan', url: 'https://app.binaryedge.io/services/query?query={q}' },
+    { name: 'FullHunt', mark: 'FH', sub: 'attack surface', url: 'https://fullhunt.io/search?q={q}' },
   ] },
   { title: 'Tor network — deep web', tor: true, note: '{n} entries · {o} addresses from the engine itself', items: [
     { name: 'Ahmia', mark: 'Ah', sub: 'filtered onion index, also normal web', url: 'https://ahmia.fi/search/?q={q}', src: 'https://ahmia.fi/' },
@@ -1075,6 +1453,30 @@ function clearPins() {
   renderEngines($('targetInput').value.trim());
 }
 
+function openAllEngines() {
+  const target = ($('targetInput') && $('targetInput').value.trim()) || '';
+  const q = encodeURIComponent(target);
+  const box = $('engineFilter');
+  const f = (box ? box.value : '').trim().toLowerCase();
+  const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title} ${x.e.onion || ''} ${x.e.src || ''}`.toLowerCase().includes(f);
+  ENGINE_LIST.filter(match).forEach(x => {
+    if (x.e.url) window.open(x.e.url.replace('{q}', q), '_blank', 'noopener');
+    else if (x.e.onion) { navigator.clipboard && navigator.clipboard.writeText(x.e.onion); }
+  });
+  toast && toast('Opened shown engines');
+}
+
+function copyAllOnions() {
+  const addrs = ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion);
+  if (!addrs.length) { toast('No .onion addresses'); return; }
+  const text = addrs.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Copied ' + addrs.length + ' .onion addresses')).catch(() => toast('Copy failed'));
+  } else {
+    toast('Clipboard not available');
+  }
+}
+
 function engineCard(e, q, pinned) {
   const title = `<span class="nm">${esc(e.name)}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
   const body = `<span class="mark">${esc(e.mark)}</span><span class="txt">${title}<br><span class="sub">${esc(e.sub)}</span></span>`;
@@ -1083,10 +1485,11 @@ function engineCard(e, q, pinned) {
     : `<span class="engine-link">${body}</span>`;
   const meta = [];
   if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener noreferrer" title="Page where the engine publishes this address">official page</a>`);
+  if (e.url) meta.push(`<button class="copy" data-copy="${esc(e.url.replace('{q}', q))}" title="Copy the engine link with the current target">Copy link</button>`);
   if (e.onion) meta.push(`<span class="checked" title="Date this address was last checked">checked ${TOR_CHECKED}</span>`);
   if (e.onion) meta.push(`<button class="copy" data-copy="${e.onion}" title="Copy the full .onion address">Copy .onion</button>`);
   const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
-  return `<div class="engine${e.onion ? ' tor' : ''}">${open}${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}${star}</div>`;
+  return `<div class="engine${e.onion ? ' tor' : ''}">${open}${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}${star}<span class="glow"></span></div>`;
 }
 
 function renderEngines(target) {
@@ -1096,14 +1499,22 @@ function renderEngines(target) {
   const saved = pins();
   const list = ENGINE_LIST;
   const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title} ${x.e.onion || ''} ${x.e.src || ''}`.toLowerCase().includes(f);
+  const sortBox = $('engineSort');
+  const sort = (sortBox ? sortBox.value : 'default') || 'default';
+  const byName = x => (x.e ? x.e.name : (x[0] || '')).toLowerCase();
+  const sorted = arr => sort === 'az'
+    ? [...arr].sort((a, b) => byName(a).localeCompare(byName(b)))
+    : sort === 'za'
+      ? [...arr].sort((a, b) => byName(b).localeCompare(byName(a)))
+      : arr;
   const groups = [];
-  const pinned = list.filter(x => saved.has(x.e.name) && match(x));
+  const pinned = sorted(list.filter(x => saved.has(x.e.name) && match(x)));
   if (pinned.length) groups.push({ title: 'Pinned', note: `${pinned.length} saved in this browser`, items: pinned });
   ENGINE_GROUPS.forEach(g => {
-    const items = g.items
+    const items = sorted(g.items
       .filter(e => !saved.has(e.name))
       .filter(e => match({ e, g }))
-      .map(e => ({ e, g }));
+      .map(e => ({ e, g })));
     if (items.length) {
       const onionCount = g.items.filter(e => e.onion).length;
       const note = g.note.replace('{n}', g.items.length).replace('{o}', onionCount);
@@ -1144,7 +1555,8 @@ function renderPanel(target) {
 
 function copyOnion(btn) {
   const text = btn.dataset.copy;
-  const ok = () => { btn.textContent = 'Copied'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'Copy .onion'; btn.classList.remove('ok'); }, 2000); };
+  const label = (btn.textContent || '').trim() || 'Copy .onion';
+  const ok = () => { btn.textContent = 'Copied'; btn.classList.add('ok'); toast('Copied ' + (label === 'Copy .onion' ? 'address' : 'link')); setTimeout(() => { btn.textContent = label; btn.classList.remove('ok'); }, 2000); };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(ok).catch(() => { btn.textContent = text; });
   } else {
@@ -1158,11 +1570,19 @@ document.addEventListener('click', ev => {
   if (p) { ev.preventDefault(); ev.stopPropagation(); togglePin(p.dataset.pin); return; }
   const c = ev.target.closest && ev.target.closest('.clear-pins');
   if (c) { ev.preventDefault(); clearPins(); }
+  const o = ev.target.closest && ev.target.closest('.open-all');
+  if (o) { ev.preventDefault(); openAllEngines(); }
+  const r = ev.target.closest && ev.target.closest('.reset-filters');
+  if (r) { ev.preventDefault(); const box = $('engineFilter'); if (box) box.value = ''; renderPanel($('targetInput').value.trim()); }
+  const cl = ev.target.closest && ev.target.closest('.copy-all');
+  if (cl) { ev.preventDefault(); copyAllOnions(); }
 });
 
 document.addEventListener('input', ev => {
   if (ev.target && ev.target.id === 'engineFilter') renderPanel($('targetInput').value.trim());
 });
+const sortSel = document.getElementById('engineSort');
+if (sortSel) sortSel.addEventListener('change', () => renderEngines($('targetInput').value.trim()));
 
 document.addEventListener('keydown', ev => {
   const tag = (ev.target && ev.target.tagName) || '';
@@ -1172,7 +1592,7 @@ document.addEventListener('keydown', ev => {
   }
   if (ev.key === 'Escape' && ev.target && ev.target.id === 'engineFilter') {
     ev.target.value = '';
-    renderEngines($('targetInput').value.trim());
+    renderPanel($('targetInput').value.trim());
   }
 });
 
@@ -1332,6 +1752,38 @@ $('exportCsv').addEventListener('click', () => {
   }
   download('ciberespai.csv', csv, 'text/csv');
 });
+
+/* ---------- keyboard shortcuts ---------- */
+(function () {
+  let gPending = false, gTimer = null;
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if (window.__cmdk) window.__cmdk.open();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
+      const box = $('engineFilter');
+      if (box) { e.preventDefault(); activateSection('engines'); box.focus(); }
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (window.__cmdk) window.__cmdk.close();
+      if (window.__shortcuts) window.__shortcuts.close();
+      return;
+    }
+    if (inField) return;
+    if (e.key === '?' ) { e.preventDefault(); if (window.__shortcuts) window.__shortcuts.open(); return; }
+    if (e.key === 'g' || e.key === 'G') { gPending = true; clearTimeout(gTimer); gTimer = setTimeout(() => { gPending = false; }, 900); return; }
+    if (gPending) {
+      gPending = false; clearTimeout(gTimer);
+      if (e.key === 'e' || e.key === 'E') { e.preventDefault(); activateSection('engines'); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); activateSection('network'); }
+    }
+  });
+})();
 
 loadHistory();renderPanel($('targetInput').value.trim());
 </script>

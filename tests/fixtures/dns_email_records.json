@@ -1,0 +1,20 @@
+{
+  "example.com:MX": [
+    {"value": "1 aspmx.l.google.com.", "priority": 1, "host": "aspmx.l.google.com."},
+    {"value": "5 alt1.aspmx.l.google.com.", "priority": 5, "host": "alt1.aspmx.l.google.com."}
+  ],
+  "example.com:TXT": [
+    {"value": "v=spf1 include:_spf.google.com ~all"},
+    {"value": "google-site-verification=abc123"}
+  ],
+  "_dmarc.example.com:TXT": [
+    {"value": "v=DMARC1; p=reject; rua=mailto:dmarc@example.com"}
+  ],
+  "example.com:A": [
+    {"value": "93.184.216.34"}
+  ],
+  "example.com:NS": [
+    {"value": "a.iana-servers.net."},
+    {"value": "b.iana-servers.net."}
+  ]
+}

@@ -275,6 +275,20 @@ def _print_text_summary(result: dict) -> None:
 
 
 @main.command()
+@click.option("--host", default="127.0.0.1", show_default=True, help="Bind address.")
+@click.option("--port", default=8765, show_default=True, help="Port for the web panel.")
+def serve(host: str, port: int) -> None:
+    """Start the interactive web panel."""
+    try:
+        import uvicorn
+    except ImportError:
+        console.print("[red]Web extras missing. Install with: pip install 'surface-mapper[web]'[/red]")
+        raise SystemExit(1)
+    console.print(f"[bold]surface-mapper[/bold] panel: http://{host}:{port}")
+    uvicorn.run("surface_mapper.web.app:app", host=host, port=port)
+
+
+@main.command()
 def selftest() -> None:
     """Run a quick offline self-test."""
     from .core.target import parse_target

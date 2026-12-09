@@ -1,0 +1,1 @@
+{"ip": "172.66.147.243", "hostnames": ["example.com"], "ports": [80, 443, 8080, 8443], "cpes": [], "vulns": ["CVE-2021-44228"], "tags": ["cloud"]}

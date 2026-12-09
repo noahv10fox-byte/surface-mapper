@@ -1,0 +1,15 @@
+{
+  "results": [
+    {
+      "page": {"url": "https://example.com/"},
+      "task": {"time": "2026-12-09T10:14:31.000Z", "domain": "example.com", "url": "https://example.com/"},
+      "result": "https://urlscan.io/result/0f1e2d3c-aaaa-bbbb-cccc-1234567890ab/"
+    },
+    {
+      "page": {"url": "https://example.com/about"},
+      "task": {"time": "2026-11-02T08:00:00.000Z", "domain": "example.com", "url": "https://example.com/about"},
+      "result": "https://urlscan.io/result/9a8b7c6d-dddd-eeee-ffff-0987654321ab/"
+    }
+  ],
+  "total": 2
+}
