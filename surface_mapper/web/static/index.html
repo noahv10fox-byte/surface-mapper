@@ -1574,7 +1574,7 @@ function renderEngines(target) {
     : sort === 'za'
       ? [...arr].sort((a, b) => byName(b).localeCompare(byName(a)))
       : sort === 'most'
-        ? [...arr].sort((a, b) => (used[a.e.name] || 0) - (used[b.e.name] || 0) || byName(a).localeCompare(byName(b)))
+        ? [...arr].sort((a, b) => (used[b.e.name] || 0) - (used[a.e.name] || 0) || byName(a).localeCompare(byName(b)))
         : arr;
   const groups = [];
   const pinned = sorted(list.filter(x => saved.has(x.e.name) && match(x)));
