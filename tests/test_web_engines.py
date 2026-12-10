@@ -125,6 +125,14 @@ def test_sort_reset_and_copy_link_are_behavioral():
     assert "const sortBox = $('engineSort');" in html
     assert "const sorted = arr => sort === 'az'" in html
     assert "sort === 'za'" in html
+    # most used sort uses click counts saved in this browser
+    assert '<option value="most">Most used</option>' in html
+    assert "const USED_KEY = 'ciberespai.used';" in html
+    assert "function usedCounts()" in html
+    assert "function bumpUsed(name)" in html
+    assert "sort === 'most'" in html
+    assert "closest('.engine-link[data-used]')" in html
+    assert 'class="used"' in html
     # reset control clears the filter and re-renders
     assert 'id="resetFilters"' in html
     assert "closest('.reset-filters')" in html

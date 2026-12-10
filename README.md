@@ -93,6 +93,10 @@ Every engine on the panel is a link. The panel sends nothing to it. It builds
 the query from the target and opens the engine in a new tab. Links work only if
 the target is a valid search term.
 
+The panel counts the engines you open in this browser. Choose **Most used** in
+the sort box to move the engines you use to the top. The count stays in this
+browser only, like the pins and the history.
+
 The Tor group lists engines that index `.onion` sites. A `.onion` address opens
 only in Tor Browser. Use the copy button to take the address, then paste it in
 Tor Browser. A page in Tor can take 10 to 60 seconds to load.

@@ -267,6 +267,7 @@ a:hover { text-decoration: underline; }
 .engine .official:hover { text-decoration: underline; }
 .engine .meta .copy { margin: 0; }
 .engine .checked { font-size: 10px; color: var(--muted); opacity: .8; }
+.engine .used { font-size: 10px; color: #38bdf8; opacity: .85; }
 .engine .pin { position: absolute; top: 8px; right: 8px; border: none; background: none; cursor: pointer;
   font-size: 14px; line-height: 1; color: var(--border-strong); padding: 2px; }
 .engine .pin:hover { color: var(--accent2); }
@@ -702,6 +703,7 @@ pre.json { background: rgba(6, 10, 18, .6); padding: 16px; border-radius: 12px; 
             <option value="default">Default order</option>
             <option value="az">A to Z</option>
             <option value="za">Z to A</option>
+            <option value="most">Most used</option>
           </select>
           <button class="reset-filters" type="button" id="resetFilters" title="Clear the engine filter">Reset</button>
           <button class="open-all" type="button" title="Open all shown engines with the target">Open all</button>
@@ -1461,6 +1463,20 @@ function savePins(set) {
   try { localStorage.setItem(PIN_KEY, JSON.stringify([...set])); } catch (err) { /* private mode */ }
 }
 
+const USED_KEY = 'ciberespai.used';
+
+function usedCounts() {
+  try { return JSON.parse(localStorage.getItem(USED_KEY) || '{}') || {}; } catch (err) { return {}; }
+}
+
+function bumpUsed(name) {
+  try {
+    const counts = usedCounts();
+    counts[name] = (counts[name] || 0) + 1;
+    localStorage.setItem(USED_KEY, JSON.stringify(counts));
+  } catch (err) { /* private mode */ }
+}
+
 function togglePin(name) {
   const set = pins();
   if (set.has(name)) set.delete(name); else set.add(name);
@@ -1526,15 +1542,16 @@ function copyAllOnions() {
   copyTextToClipboard(text, 'Copied ' + addrs.length + ' .onion addresses');
 }
 
-function engineCard(e, q, pinned) {
+function engineCard(e, q, pinned, usedN) {
   const title = `<span class="nm">${esc(e.name)}${e.onion ? ' <em class="tag">TOR</em>' : ''}</span>`;
   const body = `<span class="mark">${esc(e.mark)}</span><span class="txt">${title}<br><span class="sub">${esc(e.sub)}</span></span>`;
   const open = e.url
-    ? `<a class="engine-link" href="${e.url.replace('{q}', q)}" target="_blank" rel="noopener noreferrer">${body}</a>`
+    ? `<a class="engine-link" data-used="${esc(e.name)}" href="${e.url.replace('{q}', q)}" target="_blank" rel="noopener noreferrer">${body}</a>`
     : `<span class="engine-link">${body}</span>`;
   const meta = [];
   if (e.src) meta.push(`<a class="official" href="${e.src}" target="_blank" rel="noopener noreferrer" title="Page where the engine publishes this address">official page</a>`);
   if (e.url) meta.push(`<button class="copy" data-copy="${esc(e.url.replace('{q}', q))}" title="Copy the engine link with the current target">Copy link</button>`);
+  if (e.url && usedN) meta.push(`<span class="used" title="Times you opened this engine in this browser">used ×${usedN}</span>`);
   if (e.onion) meta.push(`<span class="checked" title="Date this address was last checked">checked ${TOR_CHECKED}</span>`);
   if (e.onion) meta.push(`<button class="copy" data-copy="${e.onion}" title="Copy the full .onion address">Copy .onion</button>`);
   const star = `<button class="pin${pinned ? ' on' : ''}" data-pin="${e.name}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? 'Unpin' : 'Pin'} ${e.name}">★</button>`;
@@ -1546,6 +1563,7 @@ function renderEngines(target) {
   const box = $('engineFilter');
   const f = (box ? box.value : '').trim().toLowerCase();
   const saved = pins();
+  const used = usedCounts();
   const list = ENGINE_LIST;
   const match = x => !f || `${x.e.name} ${x.e.sub} ${x.g.title} ${x.e.onion || ''} ${x.e.src || ''}`.toLowerCase().includes(f);
   const sortBox = $('engineSort');
@@ -1555,7 +1573,9 @@ function renderEngines(target) {
     ? [...arr].sort((a, b) => byName(a).localeCompare(byName(b)))
     : sort === 'za'
       ? [...arr].sort((a, b) => byName(b).localeCompare(byName(a)))
-      : arr;
+      : sort === 'most'
+        ? [...arr].sort((a, b) => (used[a.e.name] || 0) - (used[b.e.name] || 0) || byName(a).localeCompare(byName(b)))
+        : arr;
   const groups = [];
   const pinned = sorted(list.filter(x => saved.has(x.e.name) && match(x)));
   if (pinned.length) groups.push({ title: 'Pinned', note: `${pinned.length} saved in this browser`, items: pinned });
@@ -1573,7 +1593,7 @@ function renderEngines(target) {
   $('engineGrid').innerHTML = groups.length
     ? groups.map(g =>
       `<div class="engine-head"><h4>${g.title}</h4><span class="count">${g.note}</span></div>
-       <div class="engine-grid">${g.items.map(x => engineCard(x.e, q, saved.has(x.e.name))).join('')}</div>`).join('')
+       <div class="engine-grid">${g.items.map(x => engineCard(x.e, q, saved.has(x.e.name), used[x.e.name] || 0)).join('')}</div>`).join('')
     : `<p class="muted" style="margin:12px 0">No engine matches “${esc(f)}”.</p>`;
   const count = $('engineCount');
   if (count) count.textContent = list.filter(match).length + ' of ' + ALL_ENGINES.length + ' shown';
@@ -1613,6 +1633,8 @@ function copyOnion(btn) {
   }
 }
 document.addEventListener('click', ev => {
+  const el = ev.target.closest && ev.target.closest('.engine-link[data-used]');
+  if (el) bumpUsed(el.dataset.used);
   const b = ev.target.closest && ev.target.closest('.copy');
   if (b) { ev.preventDefault(); ev.stopPropagation(); copyOnion(b); return; }
   const p = ev.target.closest && ev.target.closest('.pin');
