@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from ..utils.http import get, make_session
 from ..utils.rate_limit import RateLimiter
@@ -60,8 +61,9 @@ def _title(body: str) -> str:
     return re.sub(r"\s+", " ", m.group(1)).strip()[:200]
 
 
+
 def probe_host(host: str, limiter: RateLimiter | None = None, timeout: float = 8.0) -> dict:
-    result = {"host": host, "https": None, "http": None, "technologies": [], "title": "", "status": None}
+    result: dict[str, Any] = {"host": host, "https": None, "http": None, "technologies": [], "title": "", "status": None}
     session = make_session()
     for scheme in ("https", "http"):
         if limiter:

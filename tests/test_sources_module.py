@@ -147,9 +147,7 @@ def test_extra_sources_limits_ips(monkeypatch, fixture_json, fake_response):
         return fake_response(404, payload={})
 
     monkeypatch.setattr(sources, "get", route)
-    out = sources.extra_sources(
-        "example.com", ["192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"]
-    )
+    out = sources.extra_sources("example.com", ["192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"])
 
     assert len(out["internetdb"]) == 3
     assert sum("internetdb.shodan.io" in url for url in calls) == 3

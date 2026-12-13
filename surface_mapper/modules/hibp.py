@@ -20,15 +20,17 @@ def breaches_for_domain(domain: str, api_key: str, timeout: float = 10.0) -> lis
     data = r.json()
     out = []
     for b in data or []:
-        out.append({
-            "name": b.get("Name"),
-            "title": b.get("Title"),
-            "domain": b.get("Domain"),
-            "breach_date": b.get("BreachDate"),
-            "pwn_count": b.get("PwnCount"),
-            "data_classes": b.get("DataClasses", []),
-            "is_verified": b.get("IsVerified"),
-        })
+        out.append(
+            {
+                "name": b.get("Name"),
+                "title": b.get("Title"),
+                "domain": b.get("Domain"),
+                "breach_date": b.get("BreachDate"),
+                "pwn_count": b.get("PwnCount"),
+                "data_classes": b.get("DataClasses", []),
+                "is_verified": b.get("IsVerified"),
+            }
+        )
     return out
 
 
@@ -47,11 +49,13 @@ def breaches_for_account(email: str, api_key: str, timeout: float = 10.0) -> lis
     data = r.json()
     out = []
     for b in data or []:
-        out.append({
-            "name": b.get("Name"),
-            "title": b.get("Title"),
-            "breach_date": b.get("BreachDate"),
-            "pwn_count": b.get("PwnCount"),
-            "data_classes": b.get("DataClasses", []),
-        })
+        out.append(
+            {
+                "name": b.get("Name"),
+                "title": b.get("Title"),
+                "breach_date": b.get("BreachDate"),
+                "pwn_count": b.get("PwnCount"),
+                "data_classes": b.get("DataClasses", []),
+            }
+        )
     return out

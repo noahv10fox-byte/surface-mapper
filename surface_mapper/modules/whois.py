@@ -54,10 +54,29 @@ def lookup(domain: str, timeout: float = 10.0) -> dict:
             k, _, v = line.partition(":")
             k = k.strip().lower()
             v = v.strip()
-            if k in {"registrar", "creation date", "updated date", "expiry date",
-                     "expiration date", "registrant organization", "registrant country",
-                     "name server", "domain status", "organisation", "organization",
-                     "created", "changed", "source", "domain", "nserver", "status"} and v:
+            if (
+                k
+                in {
+                    "registrar",
+                    "creation date",
+                    "updated date",
+                    "expiry date",
+                    "expiration date",
+                    "registrant organization",
+                    "registrant country",
+                    "name server",
+                    "domain status",
+                    "organisation",
+                    "organization",
+                    "created",
+                    "changed",
+                    "source",
+                    "domain",
+                    "nserver",
+                    "status",
+                }
+                and v
+            ):
                 if k in parsed:
                     parsed[k] = parsed[k] + "; " + v
                 else:

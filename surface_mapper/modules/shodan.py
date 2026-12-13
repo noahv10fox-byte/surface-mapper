@@ -22,7 +22,9 @@ def host_info(ip: str, api_key: str, timeout: float = 10.0) -> dict:
         "country": data.get("country_name"),
         "ports": data.get("ports", []),
         "hostnames": data.get("hostnames", []),
-        "vulns": list((data.get("vulns") or {}).keys()) if isinstance(data.get("vulns"), dict) else data.get("vulns"),
+        "vulns": list((data.get("vulns") or {}).keys())
+        if isinstance(data.get("vulns"), dict)
+        else data.get("vulns"),
         "last_update": data.get("last_update"),
         "tags": data.get("tags", []),
     }

@@ -45,8 +45,12 @@ def gravatar(email: str, timeout: float = 10.0) -> dict:
                     "profile_url": p.get("profileUrl"),
                     "thumbnail": p.get("thumbnailUrl"),
                     "accounts": [
-                        {"domain": a.get("domain"), "username": a.get("username"),
-                         "url": a.get("url"), "name": a.get("name")}
+                        {
+                            "domain": a.get("domain"),
+                            "username": a.get("username"),
+                            "url": a.get("url"),
+                            "name": a.get("name"),
+                        }
                         for a in (p.get("accounts") or [])
                     ],
                 }
@@ -74,7 +78,9 @@ def domain_mail_records(domain: str, timeout: float = 4.0) -> dict:
     mx = q(domain, "MX")
     txt = q(domain, "TXT")
     dmarc = q(f"_dmarc.{domain}", "TXT")
-    spf = [t["value"] for t in txt if isinstance(t.get("value"), str) and t["value"].lower().startswith("v=spf1")]
+    spf = [
+        t["value"] for t in txt if isinstance(t.get("value"), str) and t["value"].lower().startswith("v=spf1")
+    ]
     dmarc_policy = [t["value"] for t in dmarc if isinstance(t.get("value"), str)]
     return {
         "domain": domain,

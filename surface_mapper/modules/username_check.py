@@ -37,7 +37,9 @@ def _check_one(platform: dict, username: str, timeout: float) -> dict:
     return {"platform": platform["name"], "url": url, "found": found}
 
 
-def check_username(username: str, platforms: Iterable[dict] | None = None, timeout: float = 8.0) -> list[dict]:
+def check_username(
+    username: str, platforms: Iterable[dict] | None = None, timeout: float = 8.0
+) -> list[dict]:
     username = username.strip().lstrip("@")
     if not username:
         return []

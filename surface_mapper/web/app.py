@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
@@ -102,8 +102,12 @@ def api_scan(req: ScanRequest):
         wl = req.wordlist or _default_wordlist()
         try:
             dns_res = dns_enum.enumerate_subdomains(
-                t.value, wordlist=wl, use_crtsh=True, use_brute=False,
-                rate=req.rate, server=req.server,
+                t.value,
+                wordlist=wl,
+                use_crtsh=True,
+                use_brute=False,
+                rate=req.rate,
+                server=req.server,
             )
             if len(dns_res["subdomains"]) > req.max_subdomains:
                 dns_res["subdomains"] = dns_res["subdomains"][: req.max_subdomains]
@@ -128,9 +132,9 @@ def api_scan(req: ScanRequest):
 
     # ---- HTTP ----
     if "http" in mod_list:
-        hosts = [t.value]
+        hosts: list[str] = [t.value]
         if is_domain and "dns" in data:
-            hosts += data["dns"].get("subdomains", [])[:30]
+            hosts += data["dns"].get("subdomains", [])[:30]  # type: ignore[union-attr]
         seen: set[str] = set()
         uniq: list[str] = []
         for h in hosts:
@@ -138,14 +142,19 @@ def api_scan(req: ScanRequest):
                 seen.add(h)
                 uniq.append(h)
         try:
-            http_res = http_probe.probe_hosts(uniq, rate=req.rate)
+            http_res: list[dict[str, Any]] = http_probe.probe_hosts(uniq, rate=req.rate)
             data["http"] = http_res
-            for h in http_res:
-                if h.get("technologies"):
-                    findings.append({
-                        "module": "http", "kind": "technology", "value": h["host"],
-                        "details": {"techs": h["technologies"]}, "severity": "info",
-                    })
+            for probe in http_res:
+                if probe.get("technologies"):
+                    findings.append(
+                        {
+                            "module": "http",
+                            "kind": "technology",
+                            "value": probe["host"],
+                            "details": {"techs": probe["technologies"]},
+                            "severity": "info",
+                        }
+                    )
         except Exception as e:  # noqa: BLE001
             errors.append(f"http: {e}")
 
@@ -177,10 +186,15 @@ def api_scan(req: ScanRequest):
             data["hibp"] = items
             for b in items:
                 if isinstance(b, dict) and "error" not in b:
-                    findings.append({
-                        "module": "hibp", "kind": "breach", "value": b.get("name", ""),
-                        "details": b, "severity": "medium",
-                    })
+                    findings.append(
+                        {
+                            "module": "hibp",
+                            "kind": "breach",
+                            "value": b.get("name", ""),
+                            "details": b,
+                            "severity": "medium",
+                        }
+                    )
         except Exception as e:  # noqa: BLE001
             errors.append(f"hibp: {e}")
 
@@ -203,10 +217,15 @@ def api_scan(req: ScanRequest):
             data["sources"] = extra
             for item in extra.get("internetdb", []):
                 for vuln in item.get("vulns", []):
-                    findings.append({
-                        "module": "shodan-internetdb", "kind": "known_vulnerability",
-                        "value": f"{item['ip']}: {vuln}", "details": {}, "severity": "high",
-                    })
+                    findings.append(
+                        {
+                            "module": "shodan-internetdb",
+                            "kind": "known_vulnerability",
+                            "value": f"{item['ip']}: {vuln}",
+                            "details": {},
+                            "severity": "high",
+                        }
+                    )
         except Exception as e:  # noqa: BLE001
             errors.append(f"sources: {e}")
 
@@ -221,10 +240,14 @@ def api_scan(req: ScanRequest):
     if is_domain and "dns" in data:
         nsub = len(data["dns"].get("subdomains", []))
         if nsub > 20:
-            findings.append({
-                "module": "dns", "kind": "large_attack_surface",
-                "value": f"{nsub} subdomains", "severity": "low",
-            })
+            findings.append(
+                {
+                    "module": "dns",
+                    "kind": "large_attack_surface",
+                    "value": f"{nsub} subdomains",
+                    "severity": "low",
+                }
+            )
 
     finished = datetime.now(timezone.utc).isoformat()
     return {
@@ -248,11 +271,15 @@ def _email_scan(req: ScanRequest, hibp_key: str | None) -> dict:
 
     grav = profile.get("gravatar") or {}
     if grav.get("exists"):
-        findings.append({
-            "module": "gravatar", "kind": "profile_found", "value": profile["email"],
-            "details": {"display_name": (grav.get("profile") or {}).get("display_name")},
-            "severity": "info",
-        })
+        findings.append(
+            {
+                "module": "gravatar",
+                "kind": "profile_found",
+                "value": profile["email"],
+                "details": {"display_name": (grav.get("profile") or {}).get("display_name")},
+                "severity": "info",
+            }
+        )
     if grav.get("error"):
         errors.append(f"gravatar: {grav['error']}")
 
@@ -260,22 +287,37 @@ def _email_scan(req: ScanRequest, hibp_key: str | None) -> dict:
     if not mail.get("mx"):
         errors.append("mail: no MX records for this domain")
     if not mail.get("spf"):
-        findings.append({
-            "module": "mail", "kind": "missing_spf", "value": profile["domain"],
-            "details": {}, "severity": "medium",
-        })
+        findings.append(
+            {
+                "module": "mail",
+                "kind": "missing_spf",
+                "value": profile["domain"],
+                "details": {},
+                "severity": "medium",
+            }
+        )
     if not mail.get("dmarc"):
-        findings.append({
-            "module": "mail", "kind": "missing_dmarc", "value": profile["domain"],
-            "details": {}, "severity": "medium",
-        })
+        findings.append(
+            {
+                "module": "mail",
+                "kind": "missing_dmarc",
+                "value": profile["domain"],
+                "details": {},
+                "severity": "medium",
+            }
+        )
 
     for b in profile.get("breaches") or []:
         if isinstance(b, dict) and "error" not in b:
-            findings.append({
-                "module": "hibp", "kind": "breach", "value": b.get("name", ""),
-                "details": b, "severity": "high",
-            })
+            findings.append(
+                {
+                    "module": "hibp",
+                    "kind": "breach",
+                    "value": b.get("name", ""),
+                    "details": b,
+                    "severity": "high",
+                }
+            )
 
     finished = datetime.now(timezone.utc).isoformat()
     return {
@@ -317,10 +359,48 @@ def _risk_score(data: dict, findings: list[dict]) -> int:
 
 def _default_wordlist() -> list[str]:
     return [
-        "www", "mail", "remote", "blog", "webmail", "server", "ns1", "ns2",
-        "smtp", "secure", "vpn", "m", "shop", "ftp", "mail2", "test",
-        "portal", "api", "dev", "staging", "admin", "login", "app", "beta",
-        "cdn", "static", "assets", "img", "images", "docs", "support",
-        "help", "status", "monitor", "git", "gitlab", "jenkins", "jira",
-        "confluence", "wiki", "intranet", "internal", "corp", "autodiscover",
+        "www",
+        "mail",
+        "remote",
+        "blog",
+        "webmail",
+        "server",
+        "ns1",
+        "ns2",
+        "smtp",
+        "secure",
+        "vpn",
+        "m",
+        "shop",
+        "ftp",
+        "mail2",
+        "test",
+        "portal",
+        "api",
+        "dev",
+        "staging",
+        "admin",
+        "login",
+        "app",
+        "beta",
+        "cdn",
+        "static",
+        "assets",
+        "img",
+        "images",
+        "docs",
+        "support",
+        "help",
+        "status",
+        "monitor",
+        "git",
+        "gitlab",
+        "jenkins",
+        "jira",
+        "confluence",
+        "wiki",
+        "intranet",
+        "internal",
+        "corp",
+        "autodiscover",
     ]

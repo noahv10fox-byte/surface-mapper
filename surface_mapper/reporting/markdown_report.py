@@ -62,7 +62,9 @@ def render(result: dict) -> str:
             if "error" in item:
                 lines.append(f"- {item.get('ip', item.get('domain'))}: {item['error']}")
                 continue
-            lines.append(f"- **{item.get('ip', item.get('domain'))}**: ports={item.get('ports')}, org={item.get('org')}, vulns={item.get('vulns')}")
+            lines.append(
+                f"- **{item.get('ip', item.get('domain'))}**: ports={item.get('ports')}, org={item.get('org')}, vulns={item.get('vulns')}"
+            )
         lines.append("")
 
     # HIBP
@@ -74,7 +76,9 @@ def render(result: dict) -> str:
             if isinstance(item, dict) and "error" in item:
                 lines.append(f"- error: {item['error']}")
                 continue
-            lines.append(f"- **{item.get('name')}** ({item.get('breach_date')}) — {item.get('pwn_count')} accounts — {', '.join(item.get('data_classes', []))}")
+            lines.append(
+                f"- **{item.get('name')}** ({item.get('breach_date')}) — {item.get('pwn_count')} accounts — {', '.join(item.get('data_classes', []))}"
+            )
         lines.append("")
 
     # Emails
@@ -100,7 +104,9 @@ def render(result: dict) -> str:
         lines.append("## Findings")
         lines.append("")
         for f in findings:
-            lines.append(f"- [{f.get('severity', 'info').upper()}] {f.get('module')}: {f.get('kind')} — {f.get('value')}")
+            lines.append(
+                f"- [{f.get('severity', 'info').upper()}] {f.get('module')}: {f.get('kind')} — {f.get('value')}"
+            )
         lines.append("")
 
     return "\n".join(lines)

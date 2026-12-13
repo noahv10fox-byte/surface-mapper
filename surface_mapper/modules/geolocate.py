@@ -9,7 +9,11 @@ from .dns_resolver import resolve
 def geolocate_ip(ip: str, timeout: float = 8.0) -> dict:
     session = make_session()
     try:
-        r = get(session, f"http://ip-api.com/json/{ip}?fields=status,message,country,regionName,city,lat,lon,isp,org,as,query", timeout=timeout)
+        r = get(
+            session,
+            f"http://ip-api.com/json/{ip}?fields=status,message,country,regionName,city,lat,lon,isp,org,as,query",
+            timeout=timeout,
+        )
         data = r.json()
     except Exception as e:
         return {"ip": ip, "error": str(e)}
@@ -34,6 +38,7 @@ def geolocate_target(target: str, timeout: float = 8.0) -> list[dict]:
     try:
         # try as IP
         import ipaddress
+
         ipaddress.ip_address(target)
         ips = [target]
     except ValueError:

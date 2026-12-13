@@ -25,7 +25,12 @@ def test_panel_html_exists():
 def test_engine_groups_are_present():
     assert "const ENGINE_GROUPS = [" in _html()
     block = _engine_block()
-    for title in ("Normal web", "Devices, code, certificates and archives", "Leaks, breaches and data", "Tor network"):
+    for title in (
+        "Normal web",
+        "Devices, code, certificates and archives",
+        "Leaks, breaches and data",
+        "Tor network",
+    ):
         assert title in block
 
 
@@ -81,7 +86,7 @@ def test_engine_filter_and_pins_are_wired():
     assert "new Set(" in html
     assert "data-pin=" in html
     assert 'aria-pressed="' in html
-    assert "class=\"clear-pins\"" in html
+    assert 'class="clear-pins"' in html
     assert "function clearPins" in html
     assert "'Escape'" in html
     assert "renderPanel(data.target)" in html
@@ -100,11 +105,14 @@ def test_panel_simplifications_are_wired():
     assert "saved.size ? '' : 'none'" in html
     # pinned engines are not duplicated in their original group
     assert "!saved.has(e.name)" in html
-    assert "rel=\"noopener noreferrer\"" in html
-    assert "<details class=\"tor-details\">" in html
+    assert 'rel="noopener noreferrer"' in html
+    assert '<details class="tor-details">' in html
     assert "renderPanel($('targetInput').value.trim())" in html
     # dork groups are filtered by the same box
-    assert "${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html or "`${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html
+    assert (
+        "${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html
+        or "`${d[0]} ${d[1]}`.toLowerCase().includes(f)" in html
+    )
 
 
 def test_dork_groups_use_encoded_placeholder():
@@ -112,7 +120,6 @@ def test_dork_groups_use_encoded_placeholder():
     assert "const DORK_GROUPS = [" in html
     assert "function renderDorks" in html
     assert "encodeURIComponent(d[1].replace('{t}', t))" in html
-
 
 
 def test_sort_reset_and_copy_link_are_behavioral():
@@ -143,24 +150,27 @@ def test_sort_reset_and_copy_link_are_behavioral():
     assert "data-copy=\"${esc(e.url.replace('{q}', q))}\"" in html
     # copy all .onion addresses button
     assert 'id="copyAllOnions"' in html
-    assert 'Copy all .onion' in html
+    assert "Copy all .onion" in html
     assert "function copyAllOnions()" in html
     assert "ENGINE_LIST.filter(x => x.e.onion).map(x => x.e.onion)" in html
     # open all dorks button
     assert 'id="openAllDorks"' in html
-    assert 'Open all dorks' in html
+    assert "Open all dorks" in html
     assert "function openAllDorks()" in html
     # copy all engine links button
     assert 'id="copyAllLinks"' in html
-    assert 'Copy all links' in html
+    assert "Copy all links" in html
     assert "function copyAllLinks()" in html
     assert "ENGINE_LIST.filter(x => x.e.url).map(x => x.e.url.replace('{q}', target))" in html
     assert "function copyTextToClipboard(text, okMsg)" in html
     # copy all dork links button
     assert 'id="copyAllDorks"' in html
-    assert 'Copy all dorks' in html
+    assert "Copy all dorks" in html
     assert "function copyAllDorks()" in html
-    assert "DORK_GROUPS.flatMap(g => g.items.map(d => g.base + encodeURIComponent(d[1].replace('{t}', target))))" in html
+    assert (
+        "DORK_GROUPS.flatMap(g => g.items.map(d => g.base + encodeURIComponent(d[1].replace('{t}', target))))"
+        in html
+    )
     # leak engines search with the target
     assert "url: 'https://dehashed.com/search?query={q}'" in html
     assert "url: 'https://leakcheck.io/?q={q}'" in html

@@ -80,13 +80,9 @@ def test_domain_mail_records_without_records(monkeypatch):
     assert out["provider"] is None
 
 
-def test_email_profile_skips_breaches_without_key(
-    monkeypatch, patch_get, fixture_json, fake_response
-):
+def test_email_profile_skips_breaches_without_key(monkeypatch, patch_get, fixture_json, fake_response):
     records = fixture_json("dns_email_records.json")
-    monkeypatch.setattr(
-        email_intel, "query", lambda name, rtype, **k: records.get(f"{name}:{rtype}", [])
-    )
+    monkeypatch.setattr(email_intel, "query", lambda name, rtype, **k: records.get(f"{name}:{rtype}", []))
     patch_get(
         email_intel,
         {".json": fake_response(200, payload=fixture_json("gravatar_found.json"))},

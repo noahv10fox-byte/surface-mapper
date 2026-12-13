@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from typing import Any
 
 import click
 from rich.console import Console
@@ -34,26 +35,54 @@ def main() -> None:
 
 @main.command()
 @click.argument("target")
-@click.option("--modules", "-m", default="dns,whois,http",
-              help="Comma-separated modules: dns,whois,http,shodan,hibp,emails")
-@click.option("--scope-file", type=click.Path(exists=True), default=None,
-              help="YAML file listing authorized domains/ips.")
-@click.option("--i-own-it", is_flag=True, default=False,
-              help="Acknowledge you own/are authorized to map the target (skips scope file).")
+@click.option(
+    "--modules",
+    "-m",
+    default="dns,whois,http",
+    help="Comma-separated modules: dns,whois,http,shodan,hibp,emails",
+)
+@click.option(
+    "--scope-file",
+    type=click.Path(exists=True),
+    default=None,
+    help="YAML file listing authorized domains/ips.",
+)
+@click.option(
+    "--i-own-it",
+    is_flag=True,
+    default=False,
+    help="Acknowledge you own/are authorized to map the target (skips scope file).",
+)
 @click.option("--output", "-o", default=None, help="Write report to file.")
 @click.option("--format", "fmt", type=click.Choice(["json", "markdown", "text"]), default="text")
 @click.option("--rate", default=2.0, show_default=True, help="Requests per second.")
 @click.option("--max-subdomains", default=200, show_default=True)
-@click.option("--wordlist", type=click.Path(exists=True), default=None,
-              help="Wordlist for subdomain brute force.")
+@click.option(
+    "--wordlist", type=click.Path(exists=True), default=None, help="Wordlist for subdomain brute force."
+)
 @click.option("--shodan-key", default=None, envvar="SHODAN_API_KEY")
 @click.option("--hibp-key", default=None, envvar="HIBP_API_KEY")
 @click.option("--email-name", default=None, help="Generate email permutations: 'First Last'")
 @click.option("--server", default="8.8.8.8", show_default=True, help="DNS server.")
 @click.option("--no-crtsh", is_flag=True, default=False)
 @click.option("--no-brute", is_flag=True, default=False)
-def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomains,
-         wordlist, shodan_key, hibp_key, email_name, server, no_crtsh, no_brute) -> None:
+def scan(
+    target,
+    modules,
+    scope_file,
+    i_own_it,
+    output,
+    fmt,
+    rate,
+    max_subdomains,
+    wordlist,
+    shodan_key,
+    hibp_key,
+    email_name,
+    server,
+    no_crtsh,
+    no_brute,
+) -> None:
     """Map the attack surface of a target (passive OSINT)."""
     t = parse_target(target)
     scope = load_scope(scope_file) if scope_file else None
@@ -125,24 +154,31 @@ def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomain
     # HTTP
     if "http" in mod_list:
         console.print("[cyan]HTTP probing...[/cyan]")
-        hosts = [t.value]
+        hosts: list[str] = [t.value]
         if t.is_domain() and "dns" in data:
-            hosts += data["dns"].get("subdomains", [])[:50]
+            hosts += data["dns"].get("subdomains", [])[:50]  # type: ignore[union-attr]
         # dedupe preserving order
-        seen = set()
-        uniq = []
+        seen: set[str] = set()
+        uniq: list[str] = []
         for h in hosts:
             if h not in seen:
                 seen.add(h)
                 uniq.append(h)
         try:
-            http_res = http_probe.probe_hosts(uniq, rate=rate)
+            http_res: list[dict[str, Any]] = http_probe.probe_hosts(uniq, rate=rate)
             data["http"] = http_res
             console.print(f"  probed: {len(http_res)}")
-            for h in http_res:
-                if h.get("technologies"):
-                    findings.append(Finding(module="http", kind="technology", value=h["host"],
-                                           details={"techs": h["technologies"]}, severity="info"))
+            for probe in http_res:
+                if probe.get("technologies"):
+                    findings.append(
+                        Finding(
+                            module="http",
+                            kind="technology",
+                            value=probe["host"],
+                            details={"techs": probe["technologies"]},
+                            severity="info",
+                        )
+                    )
         except Exception as e:
             errors.append(f"http: {e}")
 
@@ -191,8 +227,15 @@ def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomain
                 console.print(f"  breaches: {len(items)}")
                 for b in items:
                     if isinstance(b, dict) and "error" not in b:
-                        findings.append(Finding(module="hibp", kind="breach", value=b.get("name", ""),
-                                               details=b, severity="medium"))
+                        findings.append(
+                            Finding(
+                                module="hibp",
+                                kind="breach",
+                                value=b.get("name", ""),
+                                details=b,
+                                severity="medium",
+                            )
+                        )
             except Exception as e:
                 errors.append(f"hibp: {e}")
 
@@ -213,8 +256,9 @@ def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomain
     if t.is_domain() and "dns" in data:
         nsub = len(data["dns"].get("subdomains", []))
         if nsub > 20:
-            findings.append(Finding(module="dns", kind="large_attack_surface",
-                                   value=f"{nsub} subdomains", severity="low"))
+            findings.append(
+                Finding(module="dns", kind="large_attack_surface", value=f"{nsub} subdomains", severity="low")
+            )
 
     finished = datetime.now(timezone.utc).isoformat()
     result = {
@@ -231,6 +275,7 @@ def scan(target, modules, scope_file, i_own_it, output, fmt, rate, max_subdomain
     if fmt == "json":
         text = None
         import json as _j
+
         text = _j.dumps(result, indent=2, ensure_ascii=False, default=str)
         if output:
             json_report.write_json(output, result)
@@ -265,8 +310,9 @@ def _print_text_summary(result: dict) -> None:
         table.add_column("Status")
         table.add_column("Tech")
         for h in http[:20]:
-            table.add_row(h.get("host", ""), str(h.get("status", "-")),
-                          ", ".join(h.get("technologies", [])) or "-")
+            table.add_row(
+                h.get("host", ""), str(h.get("status", "-")), ", ".join(h.get("technologies", [])) or "-"
+            )
         console.print(table)
     if result.get("errors"):
         console.print("[red]Errors:[/red]")
@@ -320,11 +366,55 @@ def selftest() -> None:
 
 def _default_wordlist() -> list[str]:
     return [
-        "www", "mail", "remote", "blog", "webmail", "server", "ns1", "ns2",
-        "smtp", "secure", "vpn", "m", "shop", "ftp", "mail2", "test",
-        "portal", "api", "dev", "staging", "admin", "login", "app", "beta",
-        "cdn", "static", "assets", "img", "images", "docs", "support",
-        "help", "status", "monitor", "git", "gitlab", "jenkins", "jira",
-        "confluence", "wiki", "intranet", "internal", "corp", "autodiscover",
-        "lyncdiscover", "sip", "meet", "owa", "exchange", "adfs", "sso",
+        "www",
+        "mail",
+        "remote",
+        "blog",
+        "webmail",
+        "server",
+        "ns1",
+        "ns2",
+        "smtp",
+        "secure",
+        "vpn",
+        "m",
+        "shop",
+        "ftp",
+        "mail2",
+        "test",
+        "portal",
+        "api",
+        "dev",
+        "staging",
+        "admin",
+        "login",
+        "app",
+        "beta",
+        "cdn",
+        "static",
+        "assets",
+        "img",
+        "images",
+        "docs",
+        "support",
+        "help",
+        "status",
+        "monitor",
+        "git",
+        "gitlab",
+        "jenkins",
+        "jira",
+        "confluence",
+        "wiki",
+        "intranet",
+        "internal",
+        "corp",
+        "autodiscover",
+        "lyncdiscover",
+        "sip",
+        "meet",
+        "owa",
+        "exchange",
+        "adfs",
+        "sso",
     ]

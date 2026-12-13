@@ -50,7 +50,7 @@ def _decode_name(data: bytes, offset: int) -> tuple[str, int]:
             jumped = True
             continue
         offset += 1
-        labels.append(data[offset:offset + length].decode("ascii", "replace"))
+        labels.append(data[offset : offset + length].decode("ascii", "replace"))
         offset += length
     name = ".".join(labels)
     if jumped:
@@ -94,16 +94,18 @@ def query(name: str, rtype: str = "A", server: str = "8.8.8.8", timeout: float =
         rname, offset = _decode_name(data, offset)
         if offset + 10 > len(data):
             break
-        rtype_val, rclass, ttl, rdlen = struct.unpack("!HHIH", data[offset:offset + 10])
+        rtype_val, rclass, ttl, rdlen = struct.unpack("!HHIH", data[offset : offset + 10])
         offset += 10
-        rdata = data[offset:offset + rdlen]
+        rdata = data[offset : offset + rdlen]
         value = _parse_rdata(rtype_val, rdata, data, offset)
-        answers.append({
-            "name": rname,
-            "type": TYPE_NAMES.get(rtype_val, str(rtype_val)),
-            "ttl": ttl,
-            "value": value,
-        })
+        answers.append(
+            {
+                "name": rname,
+                "type": TYPE_NAMES.get(rtype_val, str(rtype_val)),
+                "ttl": ttl,
+                "value": value,
+            }
+        )
         offset += rdlen
     return answers
 
@@ -113,6 +115,7 @@ def _parse_rdata(rtype: int, rdata: bytes, full: bytes, offset: int) -> str:
         return ".".join(str(b) for b in rdata)
     if rtype == 28:  # AAAA
         import ipaddress
+
         return str(ipaddress.IPv6Address(rdata))
     if rtype in (2, 5):  # NS, CNAME
         name, _ = _decode_name(full, offset)
@@ -129,14 +132,14 @@ def _parse_rdata(rtype: int, rdata: bytes, full: bytes, offset: int) -> str:
         while i < len(rdata):
             ln = rdata[i]
             i += 1
-            txts.append(rdata[i:i + ln].decode("utf-8", "replace"))
+            txts.append(rdata[i : i + ln].decode("utf-8", "replace"))
             i += ln
         return " ".join(txts)
     if rtype == 6:  # SOA
         mname, off = _decode_name(full, offset)
         rname, off = _decode_name(full, off)
         if off + 20 <= len(full):
-            serial, refresh, retry, expire, minimum = struct.unpack("!IIIII", full[off:off + 20])
+            serial, refresh, retry, expire, minimum = struct.unpack("!IIIII", full[off : off + 20])
             return f"{mname} {rname} serial={serial}"
         return f"{mname} {rname}"
     if rtype == 12:  # PTR

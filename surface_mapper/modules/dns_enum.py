@@ -24,6 +24,7 @@ def crtsh_subdomains(domain: str, session=None, timeout: float = 15.0) -> set[st
     except Exception:
         return set()
     import re
+
     host_re = re.compile(r"^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$")
     out: set[str] = set()
     for entry in data or []:

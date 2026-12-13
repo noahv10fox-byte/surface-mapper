@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 from ..utils.http import get, make_session
 
 
@@ -112,16 +113,18 @@ def urlscan(domain: str, size: int = 8, timeout: float = 20.0) -> dict:
     for item in data.get("results", []) or []:
         page = (item.get("page") or {}).get("url")
         task = item.get("task") or {}
-        results.append({
-            "url": page,
-            "scan_date": task.get("time"),
-            "result": item.get("result"),
-        })
+        results.append(
+            {
+                "url": page,
+                "scan_date": task.get("time"),
+                "result": item.get("result"),
+            }
+        )
     return {"count": len(results), "results": results}
 
 
 def extra_sources(domain: str, ips: list[str]) -> dict:
-    out = {
+    out: dict[str, Any] = {
         "wayback": wayback(domain),
         "hackertarget": hackertarget(domain),
         "rdap": rdap(domain),

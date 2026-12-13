@@ -212,3 +212,34 @@ request. See `.github/workflows/ci.yml`.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+## Example output
+
+```text
+surface-mapper 0.2.0 — target: example.com
+Email permutations...
+  permutations: 10
+```
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success. |
+| 1 | Missing optional dependency (for example the web extras for `serve`). |
+| 2 | Usage error, missing file, or scope/authorization failure. |
+
+## Limits
+
+- Passive reconnaissance only: DNS resolution and HTTP GETs. No exploitation or active scanning.
+- Network modules (DNS, WHOIS, HTTP, Shodan, HIBP, open sources) need connectivity and may be
+  rate-limited or blocked.
+- Shodan and HIBP need API keys.
+- Offline test coverage excludes modules that require live network calls.
+
+## Publish a version
+
+1. Update the version in `pyproject.toml` and `surface_mapper/__init__.py`, and note it in
+   `CHANGELOG.md` if present.
+2. Commit and push to the default branch.
+3. Create and push a tag `vX.Y.Z`. The `Release` workflow checks the version, builds the wheel
+   and the sdist, and attaches them to the GitHub release.

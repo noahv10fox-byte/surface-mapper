@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "surface-mapper"
-version = "0.1.2"
+version = "0.2.0"
 description = "Passive OSINT and attack-surface mapper for authorized reconnaissance."
 readme = "README.md"
 license = "MIT"
@@ -59,3 +59,19 @@ exclude = [".github", "build", "dist"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 ignore = ["E501"]
+[tool.coverage.run]
+source = ["surface_mapper"]
+omit = [
+    "surface_mapper/web/*",
+    "surface_mapper/modules/shodan.py",
+    "surface_mapper/modules/whois.py",
+    "surface_mapper/modules/dns_enum.py",
+    "surface_mapper/modules/dns_resolver.py",
+    "surface_mapper/modules/http_probe.py",
+    "surface_mapper/modules/geolocate.py",
+    "surface_mapper/modules/hibp.py",
+    "surface_mapper/reporting/*",
+]
+
+[tool.coverage.report]
+fail_under = 85
