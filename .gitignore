@@ -24,3 +24,4 @@ venv/
 
 # Reports
 *.json.bak
+report.json
