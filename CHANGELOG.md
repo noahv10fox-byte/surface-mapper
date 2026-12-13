@@ -1,0 +1,15 @@
+# Changelog
+
+## [0.4.0] — 2026-12-13
+
+### Added
+
+* `surface_mapper.services.normalize_services` turns mixed, incomplete and
+  duplicate service records into one stable, deduplicated list.
+
+## [0.3.0] — 2026-12-13
+
+### Added
+
+* Diff command to compare saved scan reports.
+PY

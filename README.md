@@ -195,6 +195,39 @@ note: "Authorized assessment for Acme Corp, 2026-12"
 | hibp | Breach data via HaveIBeenPwned | yes (HIBP_API_KEY) |
 | emails | Email permutation generation | no |
 
+## Service inventory
+
+Normalize mixed service records (Shodan, InternetDB, HTTP probes, saved
+reports) into one deduplicated list:
+
+```python
+from surface_mapper.services import normalize_services
+
+services = normalize_services(
+    [
+        {"host": "example.com", "port": 443, "service": "https"},
+        {"host": "example.com", "port": 443, "service": "https-alt"},  # duplicate port
+        {"host": "example.com", "port": 80, "service": "http"},
+        {"port": 22, "service": "ssh"},  # no host
+        {"host": "example.com", "service": "no-port"},  # incomplete
+        None,  # incomplete
+    ]
+)
+print(services)
+```
+
+```text
+[
+  {"host": "", "port": 22, "protocol": "tcp", "service": "ssh", "banner": "", "source": ""},
+  {"host": "example.com", "port": 80, "protocol": "tcp", "service": "http", "banner": "", "source": ""},
+  {"host": "example.com", "port": 443, "protocol": "tcp", "service": "https", "banner": "", "source": ""}
+]
+```
+
+Rules: records without a usable port are skipped, duplicate `(host, port,
+protocol)` entries collapse to the first one, and weird service names are kept
+as-is. An empty input returns `[]`.
+
 ## Development
 
 ```shell
@@ -215,7 +248,7 @@ MIT. See [LICENSE](LICENSE).
 ## Example output
 
 ```text
-surface-mapper 0.3.0 — target: example.com
+surface-mapper 0.4.0 — target: example.com
 Email permutations...
   permutations: 10
 ```
