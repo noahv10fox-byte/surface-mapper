@@ -335,6 +335,91 @@ def serve(host: str, port: int) -> None:
 
 
 @main.command()
+@click.argument("old_report", type=click.Path(exists=True))
+@click.argument("new_report", type=click.Path(exists=True))
+@click.option("-f", "--format", "fmt", type=click.Choice(["text", "json"]), default="text")
+@click.option("-o", "--output", default=None)
+def diff(old_report, new_report, fmt, output):
+    """Compare two saved JSON reports and show what appeared or disappeared."""
+    import json as _json
+
+    def load(path):
+        with open(path, "r", encoding="utf-8") as f:
+            data = _json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("report must be a JSON object")
+        return data
+
+    try:
+        old = load(old_report)
+        new = load(new_report)
+    except (OSError, UnicodeError, ValueError, _json.JSONDecodeError) as e:
+        console.print(f"[red]Cannot read report: {e}[/red]")
+        raise SystemExit(2) from e
+
+    def subdomains(rep):
+        return set((rep.get("data") or {}).get("dns", {}).get("subdomains") or [])
+
+    def hosts(rep):
+        return {
+            h.get("host")
+            for h in ((rep.get("data") or {}).get("http") or [])
+            if isinstance(h, dict) and h.get("host")
+        }
+
+    def findings(rep):
+        out = set()
+        for f in rep.get("findings") or []:
+            if isinstance(f, dict):
+                out.add((f.get("module"), f.get("kind"), f.get("value")))
+        return out
+
+    old_subs = subdomains(old)
+    new_subs = subdomains(new)
+    old_hosts = hosts(old)
+    new_hosts = hosts(new)
+    old_find = findings(old)
+    new_find = findings(new)
+
+    added_subs = sorted(new_subs - old_subs)
+    removed_subs = sorted(old_subs - new_subs)
+    added_hosts = sorted(new_hosts - old_hosts)
+    removed_hosts = sorted(old_hosts - new_hosts)
+    added_find = sorted(new_find - old_find)
+    removed_find = sorted(old_find - new_find)
+
+    result = {
+        "schema_version": "1.0",
+        "old_report": old_report,
+        "new_report": new_report,
+        "subdomains": {"added": added_subs, "removed": removed_subs},
+        "http_hosts": {"added": added_hosts, "removed": removed_hosts},
+        "findings": {"added": [list(x) for x in added_find], "removed": [list(x) for x in removed_find]},
+    }
+
+    if fmt == "json":
+        text = _json.dumps(result, indent=2, ensure_ascii=False)
+    else:
+        lines = ["surface-mapper diff", "=" * 40]
+        lines.append("Subdomains added: " + (", ".join(added_subs) if added_subs else "none"))
+        lines.append("Subdomains removed: " + (", ".join(removed_subs) if removed_subs else "none"))
+        lines.append("HTTP hosts added: " + (", ".join(added_hosts) if added_hosts else "none"))
+        lines.append("HTTP hosts removed: " + (", ".join(removed_hosts) if removed_hosts else "none"))
+        lines.append("Findings added: " + (str(len(added_find)) if added_find else "none"))
+        lines.append("Findings removed: " + (str(len(removed_find)) if removed_find else "none"))
+        text = chr(10).join(lines) + chr(10)
+    if output:
+        with open(output, "w", encoding="utf-8") as f:
+            f.write(text)
+        console.print(f"[green]Wrote {output}[/green]")
+    else:
+        print(text, end="")
+
+    drift = bool(added_subs or added_hosts or added_find)
+    raise SystemExit(1 if drift else 0)
+
+
+@main.command()
 def selftest() -> None:
     """Run a quick offline self-test."""
     from .core.target import parse_target

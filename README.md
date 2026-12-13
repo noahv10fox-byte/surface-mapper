@@ -215,10 +215,33 @@ MIT. See [LICENSE](LICENSE).
 ## Example output
 
 ```text
-surface-mapper 0.2.0 — target: example.com
+surface-mapper 0.3.0 — target: example.com
 Email permutations...
   permutations: 10
 ```
+
+## Diff two scans
+
+Compare two saved JSON reports to see what appeared or disappeared between
+runs:
+
+```shell
+surface-map diff old.json new.json
+```
+
+```text
+surface-mapper diff
+========================================
+Subdomains added: c.example.com
+Subdomains removed: b.example.com
+HTTP hosts added: c.example.com
+HTTP hosts removed: none
+Findings added: 1
+Findings removed: none
+```
+
+Exit codes: `0` no change, `1` new attack surface found, `2` bad input.
+JSON output (`-f json`) includes `schema_version` (currently `1.0`).
 
 ## Exit codes
 
@@ -235,6 +258,7 @@ Email permutations...
   rate-limited or blocked.
 - Shodan and HIBP need API keys.
 - Offline test coverage excludes modules that require live network calls.
+- `diff` compares saved JSON reports only; it does not re-scan the target.
 
 ## Publish a version
 
