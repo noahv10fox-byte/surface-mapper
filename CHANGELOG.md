@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] — 2026-12-14
+
+### Added
+
+* `surface_mapper.services.count_services_by_host`, `ports_by_host` and
+  `summarize_services_by_host` helpers for prioritizing hosts by service count.
+
+
 ## [0.5.0] — 2026-12-14
 
 ### Added

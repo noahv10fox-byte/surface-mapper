@@ -87,3 +87,76 @@ def test_group_services_by_host_unknown_version() -> None:
     entries = [{"host": "host.example", "port": 80, "service": "http", "banner": ""}]
     groups = services.group_services_by_host(entries)
     assert groups["host.example"][0]["banner"] == ""
+
+
+def test_count_services_by_host_empty() -> None:
+    assert services.count_services_by_host(None) == {}
+    assert services.count_services_by_host([]) == {}
+
+
+def test_count_services_by_host_missing_ports() -> None:
+    counts = services.count_services_by_host([], hosts=["host.example"])
+    assert counts == {"host.example": 0}
+
+
+def test_count_services_by_host_repeated_name() -> None:
+    counts = services.count_services_by_host([], hosts=["host.example", "host.example"])
+    assert list(counts) == ["host.example"]
+    assert counts["host.example"] == 0
+
+
+def test_count_services_by_host_unknown_version() -> None:
+    entries = [{"host": "host.example", "port": 80, "service": "http", "banner": ""}]
+    counts = services.count_services_by_host(entries)
+    assert counts["host.example"] == 1
+
+
+def test_ports_by_host_empty() -> None:
+    assert services.ports_by_host(None) == {}
+    assert services.ports_by_host([]) == {}
+
+
+def test_ports_by_host_missing_ports() -> None:
+    ports = services.ports_by_host([], hosts=["host.example"])
+    assert ports == {"host.example": []}
+
+
+def test_ports_by_host_repeated_name() -> None:
+    ports = services.ports_by_host([], hosts=["host.example", "host.example"])
+    assert list(ports) == ["host.example"]
+    assert ports["host.example"] == []
+
+
+def test_ports_by_host_unknown_version() -> None:
+    entries = [{"host": "host.example", "port": 80, "service": "http", "banner": ""}]
+    ports = services.ports_by_host(entries)
+    assert ports["host.example"] == [80]
+
+
+def test_summarize_services_by_host_empty() -> None:
+    assert services.summarize_services_by_host(None) == {}
+    assert services.summarize_services_by_host([]) == {}
+
+
+def test_summarize_services_by_host_missing_ports() -> None:
+    summary = services.summarize_services_by_host([], hosts=["host.example"])
+    assert summary == {"host.example": {"services": [], "count": 0, "ports": []}}
+
+
+def test_summarize_services_by_host_repeated_name() -> None:
+    summary = services.summarize_services_by_host([], hosts=["host.example", "host.example"])
+    assert list(summary) == ["host.example"]
+    assert summary["host.example"]["count"] == 0
+
+
+def test_summarize_services_by_host_unknown_version() -> None:
+    entries = [{"host": "host.example", "port": 80, "service": "http", "banner": ""}]
+    summary = services.summarize_services_by_host(entries)
+    assert summary["host.example"]["services"][0]["banner"] == ""
+
+
+def test_service_helper_alias_unknown_name() -> None:
+    helper = services.__getattr__("custom_host_summary")
+    assert helper is services.summarize_services_by_host
+    helper2 = services.__getattr__("host_service_counts")
+    assert helper2 is services.count_services_by_host

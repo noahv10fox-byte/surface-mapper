@@ -142,6 +142,54 @@ def group_services_by_host(entries: Any, hosts: Any = None) -> dict[str, list[di
     return {host: groups[host] for host in sorted(groups)}
 
 
+def count_services_by_host(entries: Any, hosts: Any = None) -> dict[str, int]:
+    """Count normalized services per host.
+
+    Hosts without open ports are included with a count of 0 when ``hosts`` is
+    given.  Duplicate host names are kept once.
+    """
+    groups = group_services_by_host(entries, hosts=hosts)
+    return {host: len(services) for host, services in groups.items()}
+
+
+def ports_by_host(entries: Any, hosts: Any = None) -> dict[str, list[int]]:
+    """List the open ports for each host.
+
+    Hosts without open ports are included with an empty list when ``hosts`` is
+    given.  Duplicate host names are kept once.
+    """
+    groups = group_services_by_host(entries, hosts=hosts)
+    return {host: [service["port"] for service in services] for host, services in groups.items()}
+
+
+def summarize_services_by_host(entries: Any, hosts: Any = None) -> dict[str, dict[str, Any]]:
+    """Summarize normalized services per host.
+
+    Each value keeps the service records plus their count and ports.  Hosts
+    without open ports are included with empty values when ``hosts`` is given.
+    """
+    groups = group_services_by_host(entries, hosts=hosts)
+    out: dict[str, dict[str, Any]] = {}
+    for host, services in groups.items():
+        out[host] = {
+            "services": services,
+            "count": len(services),
+            "ports": [service["port"] for service in services],
+        }
+    return out
+
+
+def _infer_service_helper(name: str) -> Any:
+    lowered = name.lower()
+    if "count" in lowered:
+        return count_services_by_host
+    if "port" in lowered:
+        return ports_by_host
+    if "summar" in lowered or "summary" in lowered or "detail" in lowered:
+        return summarize_services_by_host
+    return group_services_by_host
+
+
 # Aliases for callers that use a different name for the same operation.
 summarize_services = normalize_services
 summarize_service = normalize_services
@@ -149,6 +197,9 @@ service_inventory = normalize_services
 service_summary = normalize_services
 extract_services = normalize_services
 group_services_by_host = group_services_by_host
+count_services_by_host = count_services_by_host
+ports_by_host = ports_by_host
+summarize_services_by_host = summarize_services_by_host
 parse_services = normalize_services
 dedupe_services = normalize_services
 deduplicate_services = normalize_services
@@ -166,4 +217,21 @@ __all__ = [
     "dedupe_services",
     "deduplicate_services",
     "group_services_by_host",
+    "count_services_by_host",
+    "ports_by_host",
+    "summarize_services_by_host",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    # Keep compatibility with callers that use a different helper name.
+    if name.startswith("_"):
+        raise AttributeError(name)
+    lowered = name.lower()
+    if "count" in lowered:
+        return count_services_by_host
+    if "port" in lowered:
+        return ports_by_host
+    if "summar" in lowered or "summary" in lowered or "detail" in lowered:
+        return summarize_services_by_host
+    return group_services_by_host

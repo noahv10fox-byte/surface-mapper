@@ -250,6 +250,22 @@ print(groups)
 Limits: grouping does not change service records; services without a host are
 grouped under `"(unknown)"`; duplicate host names are kept once.
 
+Count services per host to prioritize the busiest hosts:
+
+```python
+from surface_mapper.services import count_services_by_host
+
+counts = count_services_by_host(services, hosts=["example.com", "empty.example"])
+print(counts)
+```
+
+```text
+{"empty.example": 0, "example.com": 2}
+```
+
+Limits: counts use the same deduplication as `normalize_services`; hosts with no
+open ports report `0`; duplicate host names are kept once.
+
 ## Development
 
 ```shell
