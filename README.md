@@ -266,6 +266,24 @@ print(counts)
 Limits: counts use the same deduplication as `normalize_services`; hosts with no
 open ports report `0`; duplicate host names are kept once.
 
+List, per host, the services that did not expose a version, to prioritize
+follow-up on the unknown ones:
+
+```python
+from surface_mapper.services import services_with_unknown_version
+
+unknown = services_with_unknown_version(services, hosts=["example.com", "empty.example"])
+print(unknown)
+```
+
+```text
+{"empty.example": [], "example.com": []}
+```
+
+Limits: only services whose `banner` is empty are listed; hosts with no open
+ports are included with an empty list when `hosts` is given; duplicate host
+names are kept once.
+
 ## Development
 
 ```shell

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-14
+
+### Added
+- `services_with_unknown_version` (and aliases): per-host list of services whose
+  version/banner is unknown, to prioritize follow-up.
+
 ## [0.6.0] — 2026-12-14
 
 ### Added

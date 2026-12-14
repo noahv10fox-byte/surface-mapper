@@ -160,3 +160,30 @@ def test_service_helper_alias_unknown_name() -> None:
     assert helper is services.summarize_services_by_host
     helper2 = services.__getattr__("host_service_counts")
     assert helper2 is services.count_services_by_host
+
+
+def test_services_with_unknown_version_empty() -> None:
+    assert services.services_with_unknown_version(None) == {}
+    assert services.services_with_unknown_version([]) == {}
+
+
+def test_services_with_unknown_version_missing_ports() -> None:
+    result = services.services_with_unknown_version([], hosts=["host.example"])
+    assert result == {"host.example": []}
+
+
+def test_services_with_unknown_version_repeated_name() -> None:
+    result = services.services_with_unknown_version([], hosts=["host.example", "host.example"])
+    assert list(result) == ["host.example"]
+    assert result["host.example"] == []
+
+
+def test_services_with_unknown_version_unknown_version() -> None:
+    entries = [
+        {"host": "host.example", "port": 80, "service": "http", "banner": ""},
+        {"host": "host.example", "port": 443, "service": "https", "banner": "nginx"},
+    ]
+    result = services.services_with_unknown_version(entries)
+    assert result["host.example"] == [
+        {"host": "host.example", "port": 80, "protocol": "tcp", "service": "http", "banner": "", "source": ""}
+    ]
