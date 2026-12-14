@@ -65,3 +65,25 @@ def test_single_and_tuple_inputs() -> None:
 def test_aliases_exist() -> None:
     assert services.summarize_services is services.normalize_services
     assert services.extract_services is services.normalize_services
+
+
+def test_group_services_by_host_empty() -> None:
+    assert services.group_services_by_host(None) == {}
+    assert services.group_services_by_host([]) == {}
+
+
+def test_group_services_by_host_missing_ports() -> None:
+    groups = services.group_services_by_host([], hosts=["host.example"])
+    assert groups == {"host.example": []}
+
+
+def test_group_services_by_host_repeated_name() -> None:
+    groups = services.group_services_by_host([], hosts=["host.example", "host.example"])
+    assert list(groups) == ["host.example"]
+    assert groups["host.example"] == []
+
+
+def test_group_services_by_host_unknown_version() -> None:
+    entries = [{"host": "host.example", "port": 80, "service": "http", "banner": ""}]
+    groups = services.group_services_by_host(entries)
+    assert groups["host.example"][0]["banner"] == ""

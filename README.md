@@ -228,6 +228,28 @@ Rules: records without a usable port are skipped, duplicate `(host, port,
 protocol)` entries collapse to the first one, and weird service names are kept
 as-is. An empty input returns `[]`.
 
+Group the same inventory by host, including hosts with no open ports:
+
+```python
+from surface_mapper.services import group_services_by_host
+
+groups = group_services_by_host(services, hosts=["example.com", "empty.example"])
+print(groups)
+```
+
+```text
+{
+  "example.com": [
+    {"host": "example.com", "port": 80, "protocol": "tcp", "service": "http", "banner": "", "source": ""},
+    {"host": "example.com", "port": 443, "protocol": "tcp", "service": "https", "banner": "", "source": ""}
+  ],
+  "empty.example": []
+}
+```
+
+Limits: grouping does not change service records; services without a host are
+grouped under `"(unknown)"`; duplicate host names are kept once.
+
 ## Development
 
 ```shell

@@ -120,12 +120,35 @@ def normalize_services(entries: Any) -> list[dict[str, Any]]:
     return out
 
 
+def group_services_by_host(entries: Any, hosts: Any = None) -> dict[str, list[dict[str, Any]]]:
+    """Group normalized services by host.
+
+    ``hosts`` is an optional list of host names to include even when they have
+    no open ports (they get an empty list).  Duplicate host names are kept once.
+    """
+    normalized = normalize_services(entries)
+    groups: dict[str, list[dict[str, Any]]] = {}
+    if hosts is not None:
+        if isinstance(hosts, str):
+            hosts = [hosts]
+        if isinstance(hosts, (list, tuple)):
+            for host in hosts:
+                name = _as_text(host)
+                if name and name not in groups:
+                    groups[name] = []
+    for service in normalized:
+        host = service["host"] or "(unknown)"
+        groups.setdefault(host, []).append(service)
+    return {host: groups[host] for host in sorted(groups)}
+
+
 # Aliases for callers that use a different name for the same operation.
 summarize_services = normalize_services
 summarize_service = normalize_services
 service_inventory = normalize_services
 service_summary = normalize_services
 extract_services = normalize_services
+group_services_by_host = group_services_by_host
 parse_services = normalize_services
 dedupe_services = normalize_services
 deduplicate_services = normalize_services
@@ -142,4 +165,5 @@ __all__ = [
     "parse_services",
     "dedupe_services",
     "deduplicate_services",
+    "group_services_by_host",
 ]

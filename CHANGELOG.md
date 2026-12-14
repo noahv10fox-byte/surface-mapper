@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0] — 2026-12-14
+
+### Added
+
+* `surface_mapper.services.group_services_by_host` groups normalized services by host, including hosts with no open ports.
+
 ## [0.4.0] — 2026-12-13
 
 ### Added
