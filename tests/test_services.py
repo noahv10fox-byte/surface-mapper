@@ -201,7 +201,14 @@ def test_services_with_unknown_service_unknown_service() -> None:
     ]
     result = services.services_with_unknown_service(entries)
     assert result["host.example"] == [
-        {"host": "host.example", "port": 8080, "protocol": "tcp", "service": "unknown", "banner": "", "source": ""}
+        {
+            "host": "host.example",
+            "port": 8080,
+            "protocol": "tcp",
+            "service": "unknown",
+            "banner": "",
+            "source": "",
+        }
     ]
 
 
