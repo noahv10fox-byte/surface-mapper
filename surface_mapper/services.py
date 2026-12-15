@@ -211,6 +211,35 @@ def services_with_unknown_service(entries: Any, hosts: Any = None) -> dict[str, 
     return out
 
 
+def services_by_port(entries: Any) -> dict[int, list[dict[str, Any]]]:
+    """Group normalized services by port across all hosts.
+
+    Keys are sorted port numbers. Within a port the services keep the order
+    given by ``group_services_by_host``. Hosts without open ports do not
+    create entries.
+    """
+    groups = group_services_by_host(entries)
+    by_port: dict[int, list[dict[str, Any]]] = {}
+    for services in groups.values():
+        for service in services:
+            by_port.setdefault(service["port"], []).append(service)
+    return {port: by_port[port] for port in sorted(by_port)}
+
+
+def hosts_by_port(entries: Any) -> dict[int, list[str]]:
+    """List the hosts that expose each port, sorted and unique.
+
+    Keys are sorted port numbers. A host with several services on the same
+    port appears once. Hosts without open ports do not create entries.
+    """
+    groups = group_services_by_host(entries)
+    by_port: dict[int, set[str]] = {}
+    for host, services in groups.items():
+        for service in services:
+            by_port.setdefault(service["port"], set()).add(host)
+    return {port: sorted(by_port[port]) for port in sorted(by_port)}
+
+
 # Aliases for the same operation under other names.
 services_without_version = services_with_unknown_version
 services_missing_version = services_with_unknown_version
@@ -225,11 +254,19 @@ unidentified_services = services_with_unknown_service
 unknown_services = services_with_unknown_service
 services_unidentified = services_with_unknown_service
 
+services_per_port = services_by_port
+services_for_port = services_by_port
+hosts_for_port = hosts_by_port
+
 
 def _infer_service_helper(name: str) -> Any:
     lowered = name.lower()
     if "count" in lowered:
         return count_services_by_host
+    if "by_port" in lowered or "per_port" in lowered or "for_port" in lowered:
+        if "host" in lowered:
+            return hosts_by_port
+        return services_by_port
     if "port" in lowered:
         return ports_by_host
     if "summar" in lowered or "summary" in lowered or "detail" in lowered:
@@ -271,6 +308,9 @@ services_with_unidentified_service = services_with_unknown_service
 unidentified_services = services_with_unknown_service
 unknown_services = services_with_unknown_service
 services_unidentified = services_with_unknown_service
+services_per_port = services_by_port
+services_for_port = services_by_port
+hosts_for_port = hosts_by_port
 parse_services = normalize_services
 dedupe_services = normalize_services
 deduplicate_services = normalize_services
@@ -304,6 +344,11 @@ __all__ = [
     "unidentified_services",
     "unknown_services",
     "services_unidentified",
+    "services_by_port",
+    "services_per_port",
+    "services_for_port",
+    "hosts_by_port",
+    "hosts_for_port",
 ]
 
 
@@ -314,6 +359,10 @@ def __getattr__(name: str) -> Any:
     lowered = name.lower()
     if "count" in lowered:
         return count_services_by_host
+    if "by_port" in lowered or "per_port" in lowered or "for_port" in lowered:
+        if "host" in lowered:
+            return hosts_by_port
+        return services_by_port
     if "port" in lowered:
         return ports_by_host
     if "summar" in lowered or "summary" in lowered or "detail" in lowered:

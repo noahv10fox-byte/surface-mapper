@@ -302,6 +302,27 @@ Limits: only services whose `service` is `"unknown"` (or missing) are listed;
 hosts with no open ports are included with an empty list when `hosts` is given;
 duplicate host names are kept once.
 
+Look at the inventory from the other side, by port, to see which hosts expose a
+given port:
+
+```python
+from surface_mapper.services import hosts_by_port, services_by_port
+
+print(hosts_by_port(services))
+print(services_by_port(services))
+```
+
+```text
+{22: ['(unknown)'], 80: ['example.com'], 443: ['example.com']}
+{22: [{'host': '', 'port': 22, 'protocol': 'tcp', 'service': 'ssh', 'banner': '', 'source': ''}], 80: [{'host': 'example.com', 'port': 80, 'protocol': 'tcp', 'service': 'http', 'banner': '', 'source': ''}], 443: [{'host': 'example.com', 'port': 443, 'protocol': 'tcp', 'service': 'https', 'banner': '', 'source': ''}]}
+```
+
+Limits: `services_by_port` and `hosts_by_port` use the same normalization as
+`normalize_services`; ports are integer keys in ascending order; services
+without a host appear under `"(unknown)"` in `hosts_by_port`; a host with
+several services on the same port is listed once; hosts with no open ports do
+not create entries.
+
 ## Development
 
 ```shell
@@ -322,7 +343,7 @@ MIT. See [LICENSE](LICENSE).
 ## Example output
 
 ```text
-surface-mapper 0.4.0 — target: example.com
+surface-mapper 0.9.0 — target: example.com
 Email permutations...
   permutations: 10
 ```

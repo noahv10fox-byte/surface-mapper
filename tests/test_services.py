@@ -221,3 +221,59 @@ def test_services_with_unknown_version_unknown_version() -> None:
     assert result["host.example"] == [
         {"host": "host.example", "port": 80, "protocol": "tcp", "service": "http", "banner": "", "source": ""}
     ]
+
+
+def test_hosts_by_port_empty() -> None:
+    assert services.hosts_by_port(None) == {}
+    assert services.hosts_by_port([]) == {}
+
+
+def test_hosts_by_port_groups_and_sorts_hosts() -> None:
+    entries = [
+        {"host": "b.example", "port": 443, "service": "https"},
+        {"host": "a.example", "port": 443, "service": "https"},
+        {"host": "a.example", "port": 80, "service": "http"},
+    ]
+    assert services.hosts_by_port(entries) == {80: ["a.example"], 443: ["a.example", "b.example"]}
+    assert list(services.hosts_by_port(entries)) == [80, 443]
+
+
+def test_hosts_by_port_deduplicates_host_and_ports() -> None:
+    entries = [
+        {"host": "host.example", "port": "53", "protocol": "udp", "service": "domain"},
+        {"host": "host.example", "port": 53, "protocol": "tcp", "service": "domain"},
+        {"host": "host.example", "port": 53, "protocol": "tcp", "service": "duplicate"},
+    ]
+    assert services.hosts_by_port(entries) == {53: ["host.example"]}
+
+
+def test_hosts_by_port_unknown_host_and_invalid_entries() -> None:
+    entries = [
+        {"port": 22, "service": "ssh"},
+        {"host": "host.example", "service": "no-port"},
+        None,
+        {"host": "host.example", "port": 22, "service": "ssh"},
+    ]
+    assert services.hosts_by_port(entries) == {22: ["(unknown)", "host.example"]}
+
+
+def test_services_by_port_keeps_full_records() -> None:
+    entries = [
+        {"host": "b.example", "port": 443, "service": "https", "banner": "nginx"},
+        {"host": "a.example", "port": 443, "service": "https", "banner": "apache"},
+        {"host": "a.example", "port": 22, "service": "ssh"},
+    ]
+    by_port = services.services_by_port(entries)
+    assert list(by_port) == [22, 443]
+    assert [item["host"] for item in by_port[443]] == ["a.example", "b.example"]
+    assert by_port[443][0]["banner"] == "apache"
+    assert services.services_by_port(None) == {}
+
+
+def test_by_port_aliases_and_helper_lookup() -> None:
+    assert services.services_per_port is services.services_by_port
+    assert services.services_for_port is services.services_by_port
+    assert services.hosts_for_port is services.hosts_by_port
+    assert services.__getattr__("custom_hosts_by_port") is services.hosts_by_port
+    assert services.__getattr__("services_per_port") is services.services_by_port
+    assert services.__getattr__("ports_by_host") is services.ports_by_host

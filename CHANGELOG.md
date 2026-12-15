@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0] - 2026-12-15
+
+### Added
+- `services_by_port` gives, for each port, the normalized services exposed on it
+  across all hosts, with ports sorted.
+- `hosts_by_port` gives, for each port, the sorted unique hosts that expose it.
+  Hosts with no open ports do not create entries in either helper.
+- Aliases `services_per_port`, `services_for_port` and `hosts_for_port`, and
+  helper-name resolution for `*_by_port` / `*_for_port` names.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added
@@ -38,4 +48,3 @@
 ### Added
 
 * Diff command to compare saved scan reports.
-PY
