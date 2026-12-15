@@ -284,6 +284,24 @@ Limits: only services whose `banner` is empty are listed; hosts with no open
 ports are included with an empty list when `hosts` is given; duplicate host
 names are kept once.
 
+List, per host, the services whose service name is still unknown, to prioritize
+follow-up on unidentified ports:
+
+```python
+from surface_mapper.services import services_with_unknown_service
+
+unknown = services_with_unknown_service(services, hosts=["example.com", "empty.example"])
+print(unknown)
+```
+
+```text
+{"empty.example": [], "example.com": []}
+```
+
+Limits: only services whose `service` is `"unknown"` (or missing) are listed;
+hosts with no open ports are included with an empty list when `hosts` is given;
+duplicate host names are kept once.
+
 ## Development
 
 ```shell

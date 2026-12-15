@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 def build_report(result: dict) -> dict:
     return {
         "tool": "surface-mapper",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "schema_version": "1.0",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **result,

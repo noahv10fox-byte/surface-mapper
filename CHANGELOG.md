@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] - 2026-12-15
+
+### Added
+- `services_with_unknown_service` (and aliases): per-host list of services whose
+  service name is unknown, to prioritize follow-up on unidentified ports.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added

@@ -193,12 +193,37 @@ def services_with_unknown_version(entries: Any, hosts: Any = None) -> dict[str, 
     return out
 
 
+def services_with_unknown_service(entries: Any, hosts: Any = None) -> dict[str, list[dict[str, Any]]]:
+    """Return, per host, the services whose service name is unknown.
+
+    This helps prioritize follow-up on ports that were not identified.  Hosts
+    without open ports are included with an empty list when ``hosts`` is given.
+    Duplicate host names are kept once.
+    """
+    groups = group_services_by_host(entries, hosts=hosts)
+    out: dict[str, list[dict[str, Any]]] = {}
+    for host, services in groups.items():
+        out[host] = [
+            service
+            for service in services
+            if not service.get("service") or str(service.get("service")).strip().lower() == "unknown"
+        ]
+    return out
+
+
 # Aliases for the same operation under other names.
 services_without_version = services_with_unknown_version
 services_missing_version = services_with_unknown_version
 services_missing_banner = services_with_unknown_version
 services_without_banner = services_with_unknown_version
 unknown_version_services = services_with_unknown_version
+
+services_with_unknown_name = services_with_unknown_service
+services_with_unknown_service_name = services_with_unknown_service
+services_with_unidentified_service = services_with_unknown_service
+unidentified_services = services_with_unknown_service
+unknown_services = services_with_unknown_service
+services_unidentified = services_with_unknown_service
 
 
 def _infer_service_helper(name: str) -> Any:
@@ -209,6 +234,10 @@ def _infer_service_helper(name: str) -> Any:
         return ports_by_host
     if "summar" in lowered or "summary" in lowered or "detail" in lowered:
         return summarize_services_by_host
+    if "service" in lowered and (
+        "unknown" in lowered or "unidentified" in lowered or "unnamed" in lowered or "name" in lowered
+    ):
+        return services_with_unknown_service
     if (
         "version" in lowered
         or "banner" in lowered
@@ -236,6 +265,12 @@ services_missing_version = services_with_unknown_version
 services_missing_banner = services_with_unknown_version
 services_without_banner = services_with_unknown_version
 unknown_version_services = services_with_unknown_version
+services_with_unknown_name = services_with_unknown_service
+services_with_unknown_service_name = services_with_unknown_service
+services_with_unidentified_service = services_with_unknown_service
+unidentified_services = services_with_unknown_service
+unknown_services = services_with_unknown_service
+services_unidentified = services_with_unknown_service
 parse_services = normalize_services
 dedupe_services = normalize_services
 deduplicate_services = normalize_services
@@ -262,6 +297,13 @@ __all__ = [
     "services_missing_banner",
     "services_without_banner",
     "unknown_version_services",
+    "services_with_unknown_service",
+    "services_with_unknown_name",
+    "services_with_unknown_service_name",
+    "services_with_unidentified_service",
+    "unidentified_services",
+    "unknown_services",
+    "services_unidentified",
 ]
 
 
@@ -276,6 +318,10 @@ def __getattr__(name: str) -> Any:
         return ports_by_host
     if "summar" in lowered or "summary" in lowered or "detail" in lowered:
         return summarize_services_by_host
+    if "service" in lowered and (
+        "unknown" in lowered or "unidentified" in lowered or "unnamed" in lowered or "name" in lowered
+    ):
+        return services_with_unknown_service
     if (
         "version" in lowered
         or "banner" in lowered

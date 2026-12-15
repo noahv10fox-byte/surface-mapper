@@ -178,6 +178,33 @@ def test_services_with_unknown_version_repeated_name() -> None:
     assert result["host.example"] == []
 
 
+def test_services_with_unknown_service_empty() -> None:
+    assert services.services_with_unknown_service(None) == {}
+    assert services.services_with_unknown_service([]) == {}
+
+
+def test_services_with_unknown_service_missing_ports() -> None:
+    result = services.services_with_unknown_service([], hosts=["host.example"])
+    assert result == {"host.example": []}
+
+
+def test_services_with_unknown_service_repeated_name() -> None:
+    result = services.services_with_unknown_service([], hosts=["host.example", "host.example"])
+    assert list(result) == ["host.example"]
+    assert result["host.example"] == []
+
+
+def test_services_with_unknown_service_unknown_service() -> None:
+    entries = [
+        {"host": "host.example", "port": 80, "service": "http", "banner": "nginx"},
+        {"host": "host.example", "port": 8080, "service": "unknown", "banner": ""},
+    ]
+    result = services.services_with_unknown_service(entries)
+    assert result["host.example"] == [
+        {"host": "host.example", "port": 8080, "protocol": "tcp", "service": "unknown", "banner": "", "source": ""}
+    ]
+
+
 def test_services_with_unknown_version_unknown_version() -> None:
     entries = [
         {"host": "host.example", "port": 80, "service": "http", "banner": ""},
